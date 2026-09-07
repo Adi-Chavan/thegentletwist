@@ -380,8 +380,8 @@ export function BotanicalDecoration({
 export type BotanicalScene =
   | "hero"
   | "grid"
+  | "pieces"
   | "craft-strip"
-  | "gallery"
   | "commissions"
   | "testimonials"
   | "footer"
@@ -468,7 +468,34 @@ const SCENES: Record<BotanicalScene, BotanicalSceneLayer[]> = {
       rotate: -8,
       depth: 0.08,
       opacity: 0.24,
-      blur: 0.8,
+      blur: 0.2,
+      style: { top: "82%" },
+      mobile: { size: "sm", opacity: 0.20 },
+    },
+  ],
+  pieces: [
+    {
+      id: "pieces-nw",
+      asset: "floral2",
+      anchor: "top-right",
+      size: "md",
+      inset: "snug",
+      flip: "x",
+      rotate: 6,
+      depth: 0.05,
+      opacity: 0.24,
+      mobile: { size: "sm", opacity: 0.20 },
+    },
+    {
+      id: "pieces-se",
+      asset: "floral",
+      anchor: "bottom-left",
+      size: "lg",
+      inset: "snug",
+      rotate: -8,
+      depth: 0.07,
+      opacity: 0.24,
+      blur: 0.2,
       mobile: { size: "sm", opacity: 0.20 },
     },
   ],
@@ -491,30 +518,14 @@ const SCENES: Record<BotanicalScene, BotanicalSceneLayer[]> = {
       id: "strip-corner",
       asset: "floral2",
       anchor: "bottom-left",
-      size: "sm",
+      size: "lg",
       inset: "tight",
       rotate: -12,
       depth: 0.07,
       opacity: 0.24,
       blur: 0.5,
+      style: { top: "32%" },
       mobile: { size: "xs", opacity: 0.18 },
-    },
-  ],
-  gallery: [
-    {
-      id: "gallery-nw",
-       asset: "floral",
-      anchor: "top-right",
-      size: "lg",
-      inset: "snug",
-      flip: "x",
-      rotate: 4,
-      depth: 0.06,
-      opacity: 0.3,
-      sway: 1.1,
-      swayDur: 20,
-      eager: true,
-      mobile: { size: "md", opacity: 0.24 },
     },
   ],
   commissions: [
@@ -657,18 +668,7 @@ const SCENES: Record<BotanicalScene, BotanicalSceneLayer[]> = {
       mobile: { size: "sm", opacity: 0.20 },
     },
     {
-      id: "collections-nw",
-      asset: "floral",
-      anchor: "left",
-      size: "lg",
-      inset: "snug",
-      rotate: 10,
-      depth: 0.05,
-      opacity: 0.24,
-      mobile: { size: "sm", opacity: 0.20 },
-    },
-    {
-      id: "collections-e",
+      id: "collections-se",
       asset: "floral2",
       anchor: "bottom-right",
       size: "md",
@@ -678,11 +678,11 @@ const SCENES: Record<BotanicalScene, BotanicalSceneLayer[]> = {
       depth: 0.08,
       opacity: 0.24,
       blur: 0.5,
-      style: { top: "78%" },
+      style: { bottom: "8%" },
       mobile: { size: "sm", opacity: 0.20 },
     },
-     {
-      id: "collections-nw",
+    {
+      id: "collections-sw",
       asset: "floral",
       anchor: "bottom-left",
       size: "lg",

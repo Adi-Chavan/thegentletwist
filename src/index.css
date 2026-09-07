@@ -1,30 +1,23 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/fraunces/full.css";
-@import "@fontsource-variable/fraunces/full-italic.css";
+/* Two-family system:
+   Cormorant Garamond — editorial voice: display headlines, collections,
+     brand wordmark and craft numerals in roman; quotes, storytelling and
+     mottos in italic (the accent)
+   Manrope — functional voice: nav, product info, UI, forms */
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/cormorant-garamond";
+@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-    --font-heading: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', Garamond, Baskerville, 'Times New Roman', serif;
+    --font-heading: 'Cormorant Garamond Variable', 'Cormorant Garamond', Garamond, Baskerville, 'Times New Roman', serif;
+    --font-sans: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --font-accent: 'Cormorant Garamond Variable', 'Cormorant Garamond', Garamond, Baskerville, 'Times New Roman', serif;
 
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -64,6 +57,22 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Fluid display type scale — single source of truth for headline sizing.
+   Each token pairs a clamp() size (fluid between 360px and 1200px viewports)
+   with a tight editorial line-height tuned for Cormorant Garamond, so size
+   and spacing always travel together. Tune the whole site's headline scale
+   from this one block. */
+@theme {
+    --text-hero: clamp(2.75rem, 2.3rem + 2vw, 3.8rem);
+    --text-hero--line-height: 1.02;
+    --text-display-xl: clamp(2.5rem, 2.33rem + 0.762vw, 2.9rem);
+    --text-display-xl--line-height: 1.05;
+    --text-display-lg: clamp(2.125rem, 1.964rem + 0.714vw, 2.5rem);
+    --text-display-lg--line-height: 1.06;
+    --text-display-md: clamp(2rem, 1.893rem + 0.476vw, 2.25rem);
+    --text-display-md--line-height: 1.1;
+}
+
 :root {
     /* Warm ivory paper */
     --background: oklch(0.977 0.011 88);
@@ -87,22 +96,7 @@
     --input: oklch(0.88 0.02 80);
     --ring: oklch(0.58 0.105 45);
 
-    --chart-1: oklch(0.58 0.105 45);
-    --chart-2: oklch(0.42 0.05 60);
-    --chart-3: oklch(0.72 0.07 84);
-    --chart-4: oklch(0.62 0.05 130);
-    --chart-5: oklch(0.5 0.03 68);
-
     --radius: 0.45rem;
-
-    --sidebar: oklch(0.965 0.012 88);
-    --sidebar-foreground: oklch(0.27 0.024 58);
-    --sidebar-primary: oklch(0.305 0.028 55);
-    --sidebar-primary-foreground: oklch(0.965 0.012 88);
-    --sidebar-accent: oklch(0.94 0.016 84);
-    --sidebar-accent-foreground: oklch(0.32 0.03 55);
-    --sidebar-border: oklch(0.895 0.018 82);
-    --sidebar-ring: oklch(0.58 0.105 45);
 
     /* Brand palette values */
     --clay: oklch(0.58 0.105 45);
@@ -122,6 +116,9 @@
     }
   body {
     @apply bg-background text-foreground antialiased;
+    /* Slightly larger functional type across the site */
+    font-size: 1.0625rem;
+    line-height: 1.6;
     text-rendering: optimizeLegibility;
     }
   html {
@@ -129,12 +126,18 @@
     scroll-behavior: smooth;
     overflow-x: clip;
     }
+  /* Display headings share Cormorant Garamond with the italic accents.
+     Cormorant runs narrow and delicate — only a whisper of negative
+     tracking so the fine serifs never touch. */
   h1, h2, h3, .font-display {
-    font-variation-settings: "opsz" 90, "SOFT" 36, "WONK" 0;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
     }
-  h4, h5, h6 {
-    font-variation-settings: "opsz" 30, "SOFT" 30, "WONK" 0;
+  /* Tight fallback leading for any heading not on the display scale */
+  h1 {
+    line-height: 1.05;
+    }
+  h2, h3 {
+    line-height: 1.1;
     }
   ::selection {
     background: color-mix(in oklch, var(--clay) 22%, transparent);
@@ -154,98 +157,60 @@
     .eyebrow {
         @apply text-[0.6875rem] font-medium tracking-[0.28em] uppercase;
     }
-    /* Animated underline for text links — a thread. No resting line;
-       on hover a thread draws in from the left with a slight overshoot,
-       like thread pulled taut. The active page keeps a clay gradient
-       thread that redraws itself on every route change. */
+    /* Cormorant Garamond italic — the editorial accent. Reserved for
+       emotional phrases, quotes, craftsmanship storytelling and small
+       decorative text; never for navigation or UI copy. Cormorant's
+       x-height runs smaller than Manrope's, so call sites bump the
+       size roughly one step. */
+    .accent-lux {
+        font-family: var(--font-accent);
+        font-style: italic;
+        font-weight: 500;
+        letter-spacing: 0.005em;
+    }
+    /* Header nav thread. Nothing rests under the links. On hover a
+       hairline is drawn in from the left like thread pulled taut, with a
+       slight overshoot; when the pointer leaves, the same thread exits to
+       the RIGHT (origin swaps on hover) — it slips past the link rather
+       than rewinding. The current page keeps a clay gradient
+       thread that fades to nothing at its tail. */
     .link-lux {
         @apply relative inline-flex items-center gap-1.5 text-[0.8125rem] font-medium tracking-[0.02em];
     }
     .link-lux::after {
         content: "";
-        @apply absolute -bottom-0.5 left-0 h-px w-full origin-left bg-current;
+        position: absolute;
+        left: 0;
+        bottom: -0.25rem;
+        height: 1px;
+        width: 100%;
+        background: currentColor;
         transform: scaleX(0);
-        transition: transform 320ms ease;
+        transform-origin: right;
+        transition: transform 360ms cubic-bezier(0.65, 0, 0.35, 1);
     }
     .link-lux:hover::after,
     .link-lux:focus-visible::after {
         transform: scaleX(1);
-        transition: transform 480ms cubic-bezier(0.3, 1.36, 0.42, 1);
+        transform-origin: left;
+        transition: transform 460ms cubic-bezier(0.3, 1.36, 0.42, 1);
     }
     .link-lux[aria-current="page"]::after {
         transform: scaleX(1);
-        @apply h-[1.5px];
+        transform-origin: left;
+        height: 1.5px;
         background: linear-gradient(
             to right,
-            var(--clay) 55%,
-            color-mix(in oklch, var(--clay) 18%, transparent)
+            var(--clay) 62%,
+            color-mix(in oklch, var(--clay) 16%, transparent)
         );
-        transition: transform 480ms cubic-bezier(0.3, 1.36, 0.42, 1);
+        transition: transform 460ms cubic-bezier(0.3, 1.36, 0.42, 1);
     }
     /* Hairline card */
     .card-lux {
         @apply border border-border/80 bg-card;
     }
-    /* Film-grain texture, very restrained */
-    .grain::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        opacity: 0.5;
-        mix-blend-mode: multiply;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.05'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-    .no-scrollbar {
-        scrollbar-width: none;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-        display: none;
-    }
 }
-
-/* ---------- Motion ---------- */
-
-@keyframes marquee-lux {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-}
-@keyframes float-lux {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-12px); }
-}
-@keyframes drift-lux {
-    0%, 100% { transform: rotate(0deg) translateY(0); }
-    50% { transform: rotate(2.5deg) translateY(-8px); }
-}
-@keyframes slow-zoom {
-    from { transform: scale(1); }
-    to { transform: scale(1.07); }
-}
-@keyframes fade-up {
-    from { opacity: 0; transform: translateY(22px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-@keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-@keyframes spin-slow {
-    to { transform: rotate(360deg); }
-}
-@keyframes bob-lux {
-    0%, 100% { transform: translateY(0) rotate(-2deg); }
-    50% { transform: translateY(-8px) rotate(1.5deg); }
-}
-
-.anim-marquee { animation: marquee-lux 46s linear infinite; }
-.anim-float { animation: float-lux 7s ease-in-out infinite; }
-.anim-drift { animation: drift-lux 9s ease-in-out infinite; }
-.anim-slow-zoom { animation: slow-zoom 18s ease-in-out infinite alternate; }
-.anim-fade-up { animation: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.anim-fade-in { animation: fade-in 1.2s ease-out both; }
-.anim-spin-slow { animation: spin-slow 48s linear infinite; }
-.anim-bob { animation: bob-lux 6s ease-in-out infinite; }
 
 /* Scroll reveal — pairs with the <Reveal /> component */
 .reveal {
@@ -262,14 +227,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .anim-marquee,
-    .anim-float,
-    .anim-drift,
-    .anim-slow-zoom,
-    .anim-spin-slow,
-    .anim-bob {
-        animation: none;
-    }
     .reveal {
         opacity: 1;
         transform: none;
@@ -345,8 +302,7 @@
     }
 }
 @media print {
-    .bot-layer,
-    .bot-ambience {
+    .bot-layer {
         display: none;
     }
 }

@@ -1,7 +1,10 @@
 
+import * as React from "react"
+
 /**
  * Quiet star rating — filled stars with a soft outline for the remainder.
- * `id` is derived per star + fill so gradients stay unique in the document.
+ * Gradient ids are derived from useId so they stay unique per instance,
+ * however many ratings share the page.
  */
 
 export function Rating({
@@ -13,13 +16,14 @@ export function Rating({
   size?: number
   className?: string
 }) {
+  const uid = React.useId()
   const stars = [1, 2, 3, 4, 5]
   return (
     <span className={`inline-flex items-center gap-[3px] ${className ?? ""}`} aria-label={`Rated ${value} of 5`}>
       {stars.map((star) => {
         const fill = Math.min(Math.max(value - star + 1, 0), 1)
         const pct = Math.round(fill * 100)
-        const id = `rating-star-${star}-${pct}`
+        const id = `${uid}-star-${star}`
         return (
           <svg key={star} width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
             <defs>
@@ -38,4 +42,5 @@ export function Rating({
     </span>
   )
 }
+
 

@@ -39,7 +39,7 @@ function writeSubscribers(emails: string[]) {
   }
 }
 
-export function isSubscribed(email: string): boolean {
+function isSubscribed(email: string): boolean {
   return readSubscribers().includes(normalize(email))
 }
 

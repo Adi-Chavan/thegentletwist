@@ -31,14 +31,14 @@ const FOOTER_NAV: Array<{ title: string; links: FooterLink[] }> = [
     links: [
       { to: "/craft", label: "The craft" },
       { to: "/about", label: "About us" },
-      { to: "/collections", label: "Gifting suite" },
+      { to: "/shop?category=custom", label: "Custom creations" },
     ],
   },
   {
     title: "Notes",
     links: [
       { to: "/about", label: "Our promise" },
-      { to: "/craft", label: "Caring for crochet" },
+      { to: "/craft", label: "Caring for your pieces" },
       { to: "/shop", label: "Made to order" },
     ],
   },
@@ -53,7 +53,7 @@ const INSTAGRAM_URL = "https://www.instagram.com/thegentletwist"
 
 export function Footer() {
   return (
-    <footer aria-labelledby="site-footer-heading" className="relative isolate mt-24 border-t border-border/70">
+    <footer aria-labelledby="site-footer-heading" className="relative isolate mt-2 border-t border-border/70">
       <BotanicalSectionDecoration scene="footer" />
       <h2 id="site-footer-heading" className="sr-only">
         Studio footer
@@ -61,7 +61,7 @@ export function Footer() {
 
       <NewsletterBand />
 
-      <div className="container-lux grid grid-cols-2 gap-x-8 gap-y-10 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-12 md:py-14">
+      <div className="container-lux grid grid-cols-2 gap-x-8 gap-y-10 py-10 sm:py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-12">
         <FooterBrand />
         {FOOTER_NAV.map((column) => (
           <FooterNav key={column.title} title={column.title} links={column.links} />
@@ -80,10 +80,10 @@ export function Footer() {
 function FooterBrand() {
   return (
     <div className="col-span-2 md:col-span-1">
-      <p className="font-display text-[1.35rem] font-semibold">The Gentle Twist</p>
-      <p className="mt-3 max-w-[26rem] text-[0.875rem] leading-relaxed text-muted-foreground">
-        Hand-crocheted pieces from a small studio in Tamil Nadu — worked by one artisan per piece, dyed in small
-        batches, and finished to stay true for decades.
+      <p className="font-display text-[1.5rem] font-semibold">The Gentle Twist</p>
+      <p className="accent-lux mt-3 max-w-[26rem] text-[1.0625rem] leading-relaxed text-muted-foreground">
+        Handmade floral art from a small studio in Mumbai — bouquets, potted blooms and wearable pieces,
+        each one shaped from chenille stems entirely by hand.
       </p>
 
       <address className="mt-6 space-y-2 text-[0.8125rem] not-italic text-muted-foreground">
@@ -92,7 +92,7 @@ function FooterBrand() {
           <span>
             Studio No. 4, Gandhi Road
             <br />
-            Erode, Tamil Nadu 638001 · India
+            Erode, Mumbai 638001 · India
           </span>
         </p>
         <p>
@@ -243,14 +243,15 @@ function NewsletterBand() {
 
   return (
     <div className="border-b border-border/70">
-      <div className="container-lux grid items-center gap-8 py-12 md:grid-cols-[1.2fr_1fr] md:gap-10 md:py-14">
+      <div className="container-lux grid items-center gap-8 py-10 sm:py-12 md:grid-cols-[1.2fr_1fr] md:gap-10">
         <Reveal>
           <p className="eyebrow text-muted-foreground">Studio notes</p>
-          <h2 className="mt-3 font-display text-[1.7rem] font-semibold leading-[1.15] sm:text-[2rem]">
+          <h2 className="mt-3 font-display text-display-md font-semibold">
             Letters from the studio
           </h2>
-          <p className="mt-3 max-w-[30rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-            One quiet note a month — new edits, dye batches and blocking-day photographs. No noise, ever.
+          <p className="accent-lux mt-3 max-w-[30rem] text-[1.0625rem] leading-relaxed text-muted-foreground">
+            One quiet note a month — new collections, studio photographs and pieces fresh from the bench. No noise,
+            ever.
           </p>
         </Reveal>
 
@@ -356,9 +357,9 @@ function LegalBar() {
   return (
     <div className="border-t border-border/70">
       <div className="container-lux flex flex-col items-center justify-between gap-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-center text-[0.75rem] text-muted-foreground md:flex-row md:gap-4 md:text-left">
-        <p>© {new Date().getFullYear()} The Gentle Twist. Hand-crocheted, slowly.</p>
+        <p>© {new Date().getFullYear()} The Gentle Twist. Handmade floral art, shaped slowly.</p>
         <div className="flex items-center gap-4">
-          <p className="tracking-[0.18em] uppercase">One artisan · One piece · No machines</p>
+          <p className="accent-lux text-[1rem] tracking-[0.04em]">Shaped by hand · One stem at a time</p>
           <button
             type="button"
             onClick={backToTop}

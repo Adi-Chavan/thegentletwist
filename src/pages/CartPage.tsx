@@ -1,10 +1,10 @@
 import * as React from "react"
-import { navigate } from "@/lib/router"
+import { Link, navigate } from "@/lib/router"
 import { useStore, shippingFor, discountFor } from "@/lib/store"
 import { formatINR, orderNumber } from "@/lib/format"
 import { EXPRESS_SHIPPING, FREE_SHIPPING_THRESHOLD, PROMO_CODES } from "@/lib/types"
 import type { Order } from "@/lib/types"
-import { ProductArt } from "@/components/art/ProductArt"
+import { ProductImage } from "@/components/shop/ProductImage"
 import { Reveal } from "@/components/Reveal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,7 +16,7 @@ import { BotanicalSectionDecoration } from "@/components/botanical/Botanical"
 type Stage = "cart" | "details" | "done"
 
 export function CartPage() {
-  const { cart, cartSubtotal, updateQty, removeLine, clearCart, placeOrder } = useStore()
+  const { products, cart, cartSubtotal, updateQty, removeLine, clearCart, placeOrder } = useStore()
   const [stage, setStage] = React.useState<Stage>("cart")
   const [delivery, setDelivery] = React.useState<"standard" | "express">("standard")
   const [payment, setPayment] = React.useState<"upi" | "card">("upi")
@@ -41,16 +41,16 @@ export function CartPage() {
 
   if (stage === "done" && order) {
     return (
-      <div className="relative isolate container-lux flex min-h-[60svh] flex-col items-center justify-center py-24 text-center">
+      <div className="relative isolate container-lux flex min-h-[60svh] flex-col items-center justify-center py-10 text-center sm:py-12">
         <BotanicalSectionDecoration scene="quiet" />
         <Reveal>
           <p className="eyebrow text-muted-foreground">Order {orderNumber(order.id)}</p>
-          <h1 className="mt-4 font-display text-[2.2rem] font-semibold">
+          <h1 className="mt-4 font-display text-display-xl font-semibold">
             Thank you, {order.customer.name.split(" ")[0]}.
           </h1>
           <p className="mx-auto mt-4 max-w-[30rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-            Your piece enters the studio queue today. One artisan begins the first knot within two working days — you
-            will receive a note at {order.customer.email} when it ships.
+            Your piece enters the studio queue today. Shaping begins within two working days — you will receive a
+            note at {order.customer.email} when it ships.
           </p>
           <div className="mt-8 flex items-center justify-center gap-3">
             <Button onClick={() => navigate("/shop")}>Continue shopping</Button>
@@ -65,14 +65,14 @@ export function CartPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="relative isolate container-lux flex min-h-[60svh] flex-col items-center justify-center py-24 text-center">
+      <div className="relative isolate container-lux flex min-h-[60svh] flex-col items-center justify-center py-10 text-center sm:py-12">
         <BotanicalSectionDecoration scene="quiet" />
         <Reveal>
           <p className="eyebrow text-muted-foreground">Your cart</p>
-          <h1 className="mt-4 font-display text-[2.2rem] font-semibold">Quiet, for now.</h1>
+          <h1 className="mt-4 font-display text-display-xl font-semibold">Quiet, for now.</h1>
           <p className="mx-auto mt-4 max-w-[28rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-            Nothing gathered yet. The pieces are made to order — one artisan per piece, so the queue moves slowly and
-            the crochet stays true.
+            Nothing gathered yet. The pieces are made to order — shaped one bloom at a time, so the queue moves
+            slowly and every piece is shaped for you.
           </p>
           <Button className="mt-8" onClick={() => navigate("/shop")}>
             Browse the pieces
@@ -92,13 +92,13 @@ export function CartPage() {
     form.pincode.trim() !== ""
 
   return (
-    <div className="relative isolate container-lux grid gap-14 py-14 lg:grid-cols-[1.5fr_1fr] lg:gap-20">
+    <div className="relative isolate container-lux grid gap-14 py-10 sm:py-12 lg:grid-cols-[1.5fr_1fr] lg:gap-20">
       <BotanicalSectionDecoration scene="piece" clip={false} />
       <div>
         {stage === "cart" ? (
           <>
             <div className="flex items-baseline justify-between">
-              <h1 className="font-display text-[2rem] font-semibold">Your cart</h1>
+              <h1 className="font-display text-display-md font-semibold">Your cart</h1>
               <button
                 className="text-[0.8125rem] text-muted-foreground underline-offset-4 hover:underline"
                 onClick={() => {
@@ -113,19 +113,31 @@ export function CartPage() {
             <ul className="mt-8 divide-y divide-border/70">
               {cart.map((line) => (
                 <li key={line.id} className="flex gap-5 py-6">
-                  <a href={`/piece/${line.slug}`} className="w-24 shrink-0 overflow-hidden border border-border/70">
-                    <ProductArt art={line.art} className="h-auto w-full" />
-                  </a>
+                  <Link to={`/piece/${line.slug}`} className="w-24 shrink-0 overflow-hidden border border-border/70">
+                    {/* Resolve the variant photo from the live catalogue — a
+                        persisted line's hashed URL may predate the build. */}
+                    <ProductImage
+                      image={
+                        products
+                          .find((p) => p.id === line.productId)
+                          ?.variants.find((v) => v.id === line.variantId)?.image ?? line.image
+                      }
+                      alt={`${line.name} · ${line.variantName}`}
+                      className="aspect-square"
+                    />
+                  </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <a href={`/piece/${line.slug}`} className="font-display text-[1.05rem] font-semibold leading-snug">
+                        <Link
+                          to={`/piece/${line.slug}`}
+                          className="text-[0.9375rem] font-semibold leading-snug"
+                        >
                           {line.name}
-                        </a>
-                        <p className="mt-1 text-[0.8125rem] text-muted-foreground">
-                          {line.color}
-                          {line.size ? ` · ${line.size}` : ""}
-                        </p>
+                        </Link>
+                        {line.variantName && (
+                          <p className="mt-1 text-[0.8125rem] text-muted-foreground">{line.variantName}</p>
+                        )}
                       </div>
                       <p className="shrink-0 text-[0.9375rem] font-medium">{formatINR(line.price * line.qty)}</p>
                     </div>
@@ -197,7 +209,7 @@ export function CartPage() {
             >
               ← Back to cart
             </button>
-            <h1 className="mt-4 font-display text-[2rem] font-semibold">Details</h1>
+            <h1 className="mt-4 font-display text-display-md font-semibold">Details</h1>
 
             <div className="mt-8 grid gap-5">
               <div className="grid gap-5 sm:grid-cols-2">
@@ -290,15 +302,14 @@ export function CartPage() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-between">
               <p className="text-[0.8125rem] leading-relaxed text-muted-foreground sm:max-w-[22rem]">
-                Orders are made to order — one artisan per piece. You may cancel within 48 hours; after that the first
-                knots are already in.
+                Orders are made to order — shaped one bloom at a time. You may cancel within 48 hours; after that
+                the first petals are already shaped.
               </p>
               <Button
                 size="lg"
                 disabled={!detailsValid}
                 onClick={() => {
-                  const placed = placeOrder({ ...form, delivery, payment, promo: promoApplied }, shipping, discount)
-                  setOrder(placed)
+                  setOrder(placeOrder({ ...form, delivery, payment, promo: promoApplied }))
                   setStage("done")
                 }}
               >
@@ -331,10 +342,10 @@ export function CartPage() {
           <Separator className="my-5" />
           <p className="flex items-baseline justify-between">
             <span className="text-[0.875rem]">Total</span>
-            <span className="font-display text-[1.25rem] font-semibold">{formatINR(total)}</span>
+            <span className="text-[1.125rem] font-semibold tracking-[-0.01em]">{formatINR(total)}</span>
           </p>
-          <p className="mt-5 text-[0.8125rem] leading-relaxed text-muted-foreground">
-            Wrapped in cloth with a hand-written note. Ships with twine, never plastic.
+          <p className="accent-lux mt-5 text-[1rem] leading-relaxed text-muted-foreground">
+            Wrapped in tissue with a hand-written note. Tied with twine, never plastic.
           </p>
         </div>
       </aside>

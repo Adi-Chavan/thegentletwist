@@ -1,14 +1,27 @@
-import type { ArtConfig } from "@/components/art/ProductArt"
+import { IMAGES } from "@/lib/images"
 
-export type CategoryId = "apparel" | "home" | "bags" | "accessories" | "little-ones"
+export type CategoryId = "bouquets" | "stems" | "pots" | "hair" | "custom"
 
-export type CollectionId = "meadow" | "terracotta" | "heirloom" | "gifting"
+export type CollectionId = "bouquet-collection" | "bloom-collection" | "potted" | "wearable" | "custom"
 
 export type BadgeId = "bestseller" | "new" | "limited"
 
-export interface ProductColor {
+/**
+ * A purchasable configuration of a product — one palette, one photo, one
+ * queue. Variants let the same product carry distinct colourways, each with
+ * its own photography, price override and stock.
+ */
+export interface ProductVariant {
+  /** Stable identity within the product — cart lines key on this. */
+  id: string
   name: string
   hex: string
+  /** Photography for this specific variant. */
+  image: string
+  /** Overrides product.price when set. */
+  price?: number
+  /** Overrides product.stock when set — variants sell out independently. */
+  stock?: number
 }
 
 export interface Product {
@@ -22,16 +35,16 @@ export interface Product {
   badge?: BadgeId
   rating: number
   reviews: number
+  /** Default queue depth; variants may override with their own stock. */
   stock: number
   madeToOrder?: boolean
-  colors: ProductColor[]
-  sizes?: string[]
+  variants: ProductVariant[]
   tagline: string
   description: string
   details: string[]
   materials: string
   care: string[]
-  art: ArtConfig
+  images: string[]
   featured?: boolean
   active: boolean
   createdAt: string
@@ -41,6 +54,7 @@ export interface Category {
   id: CategoryId
   name: string
   blurb: string
+  image: string
 }
 
 export interface Collection {
@@ -48,19 +62,21 @@ export interface Collection {
   name: string
   eyebrow: string
   blurb: string
-  art: ArtConfig
+  image: string
 }
 
 export interface CartLine {
   id: string
   productId: string
+  /** Which variant of the product this line holds. */
+  variantId: string
   slug: string
   name: string
+  /** Snapshot of the variant name at add-to-cart time. */
+  variantName: string
   price: number
-  color: string
-  size?: string
   qty: number
-  art: ArtConfig
+  image: string
 }
 
 export type OrderStatus = "pending" | "processing" | "shipped" | "delivered" | "cancelled"
@@ -95,41 +111,73 @@ export interface Testimonial {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: "apparel", name: "Apparel", blurb: "Cardigans, pullovers and layers" },
-  { id: "home", name: "Home", blurb: "Throws, cushions and quiet details" },
-  { id: "bags", name: "Bags & Baskets", blurb: "Everyday carry, softly structured" },
-  { id: "accessories", name: "Accessories", blurb: "Finishing touches, made by hand" },
-  { id: "little-ones", name: "Little Ones", blurb: "Keepsakes for the smallest people" },
+  {
+    id: "bouquets",
+    name: "Bouquets & Arrangements",
+    blurb: "Hand-tied gatherings of ever-blooming stems",
+    image: IMAGES.bouquetSunflowerDouble,
+  },
+  {
+    id: "stems",
+    name: "Individual Blooms",
+    blurb: "Single stems, shaped petal by petal",
+    image: IMAGES.tulips,
+  },
+  {
+    id: "pots",
+    name: "Flower Pots & Desk Decor",
+    blurb: "Little gardens for desks, sills and shelves",
+    image: IMAGES.potOne,
+  },
+  {
+    id: "hair",
+    name: "Hair Accessories",
+    blurb: "Blooms made to be worn",
+    image: IMAGES.hairBun,
+  },
+  {
+    id: "custom",
+    name: "Custom Creations",
+    blurb: "Themed bouquets, made only for you",
+    image: IMAGES.bouquetSpiderman,
+  },
 ]
 
 export const COLLECTIONS: Collection[] = [
   {
-    id: "meadow",
-    name: "The Meadow Edit",
+    id: "bouquet-collection",
+    name: "The Bouquet Collection",
     eyebrow: "Collection 01",
-    blurb: "Sage, oat and morning light — soft layers for slow weekdays.",
-    art: { pattern: "mesh", motif: "cardigan", bg: "sage", tone: "oat", detail: "cream" },
+    blurb: "Hand-tied bouquets gathered to be given — sunflowers, roses and lilies that never fade.",
+    image: IMAGES.bouquetSunflowerSingle,
   },
   {
-    id: "terracotta",
-    name: "Terracotta Hour",
+    id: "bloom-collection",
+    name: "The Bloom Collection",
     eyebrow: "Collection 02",
-    blurb: "Warm clay tones stitched for golden evenings and long dinners.",
-    art: { pattern: "ripple", motif: "throw", bg: "clay", tone: "wheat", detail: "sand" },
+    blurb: "Individual stems in a painter's palette — tulips, hibiscus and lilies, each shaped by hand.",
+    image: IMAGES.lilies,
   },
   {
-    id: "heirloom",
-    name: "Heirloom Whites",
+    id: "potted",
+    name: "Potted Blooms",
     eyebrow: "Collection 03",
-    blurb: "Ivory on ivory — pieces quiet enough to become family heirlooms.",
-    art: { pattern: "granny", motif: "cushion", bg: "cream", tone: "oat", detail: "sand" },
+    blurb: "Quiet little gardens in pots — a permanent windowsill spring for desks and doorways.",
+    image: IMAGES.potTwo,
   },
   {
-    id: "gifting",
-    name: "The Gifting Suite",
+    id: "wearable",
+    name: "Wearable Blooms",
     eyebrow: "Collection 04",
-    blurb: "Small wonders, wrapped in cloth and tied with twine.",
-    art: { pattern: "bobble", motif: "gift", bg: "blush", tone: "wheat", detail: "cream" },
+    blurb: "Floral art for your hair — buns and pins crowned with hand-shaped petals.",
+    image: IMAGES.hairBunAlt,
+  },
+  {
+    id: "custom",
+    name: "Custom Creations",
+    eyebrow: "Collection 05",
+    blurb: "Themed bouquets and one-off pieces, imagined with you and made only for you.",
+    image: IMAGES.bouquetSpiderman,
   },
 ]
 
@@ -141,8 +189,68 @@ export const BADGE_LABELS: Record<BadgeId, string> = {
 
 export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.name])) as Record<CategoryId, string>
 
-export const COLLECTION_LABELS = Object.fromEntries(COLLECTIONS.map((c) => [c.id, c.name])) as Record<CollectionId, string>
-
 export const FREE_SHIPPING_THRESHOLD = 2500
 export const EXPRESS_SHIPPING = 199
 export const PROMO_CODES: Record<string, number> = { GENTLE10: 0.1 }
+
+/* ------------------------------------------------------------------ */
+/* Variant resolution — single source of truth for per-variant         */
+/* price, stock and photography, with graceful product-level fallbacks */
+/* ------------------------------------------------------------------ */
+
+export function findVariant(product: Product, variantId: string): ProductVariant | undefined {
+  return product.variants.find((v) => v.id === variantId)
+}
+
+export function variantPrice(product: Product, variantId: string): number {
+  return findVariant(product, variantId)?.price ?? product.price
+}
+
+export function variantStock(product: Product, variantId: string): number {
+  return findVariant(product, variantId)?.stock ?? product.stock
+}
+
+export function variantImage(product: Product, variantId: string): string {
+  return findVariant(product, variantId)?.image ?? product.images[0]
+}
+
+/* ------------------------------------------------------------------ */
+/* Product media map — the PDP gallery as one derived structure        */
+/* ------------------------------------------------------------------ */
+
+export interface ProductMedia {
+  src: string
+  /** The variant this shot represents; null for untagged detail shots. */
+  variantId: string | null
+}
+
+/**
+ * Derives the gallery from the product's photography and variants.
+ *
+ * Product images keep their catalog order; each variant's lead photo then
+ * claims (or joins) a slot and tags it with the variant id — first variant
+ * wins when several share one photo. The result is a single mapping that
+ * binds gallery and swatches in both directions: selecting a tagged slot
+ * selects that variant, selecting a variant focuses its slot, and untagged
+ * detail shots never clobber the current selection.
+ */
+export function productMedia(product: Product): ProductMedia[] {
+  const slotOf = new Map<string, number>()
+  const media: ProductMedia[] = []
+
+  const slotFor = (src: string): number => {
+    const existing = slotOf.get(src)
+    if (existing !== undefined) return existing
+    slotOf.set(src, media.length)
+    media.push({ src, variantId: null })
+    return media.length - 1
+  }
+
+  for (const src of product.images) slotFor(src)
+  for (const v of product.variants) {
+    if (!v.image) continue
+    const slot = slotFor(v.image)
+    if (media[slot].variantId === null) media[slot].variantId = v.id
+  }
+  return media
+}

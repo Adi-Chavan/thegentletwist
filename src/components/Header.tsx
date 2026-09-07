@@ -50,7 +50,7 @@ function useScrolled(threshold = 8): boolean {
 }
 
 export function Header() {
-  const { cartCount, cartSubtotal } = useStore()
+  const { cartCount, cartSubtotal, setCartOpen } = useStore()
   const { path } = useRoute()
   const scrolled = useScrolled()
 
@@ -71,7 +71,7 @@ export function Header() {
 
       <div className="container-lux flex h-16 items-center justify-between gap-4">
         <Link to="/" className="min-w-0" aria-label="The Gentle Twist, home">
-          <span className="block truncate font-display text-[1.35rem] font-semibold tracking-[-0.01em]">
+          <span className="block truncate font-display text-[1.5rem] font-semibold tracking-[-0.01em]">
             The Gentle Twist
           </span>
         </Link>
@@ -93,12 +93,14 @@ export function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          {/* One responsive cart control — count badge on every viewport,
-              label hidden on the smallest screens. */}
-          <Link
-            to="/cart"
+          {/* The bag opens the cart drawer — one control, every viewport;
+              count badge always visible, label hidden on the smallest
+              screens. */}
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
             className={buttonVariants({ size: "sm" })}
-            aria-label={`Cart — ${cartCount} ${cartCount === 1 ? "piece" : "pieces"}, subtotal ${formatINR(cartSubtotal)}`}
+            aria-label={`Open cart — ${cartCount} ${cartCount === 1 ? "piece" : "pieces"}, subtotal ${formatINR(cartSubtotal)}`}
           >
             <ShoppingBag aria-hidden="true" />
             <span className="hidden sm:inline">Cart</span>
@@ -107,7 +109,7 @@ export function Header() {
                 {cartCount}
               </span>
             )}
-          </Link>
+          </button>
 
           <MobileNav />
         </div>
@@ -124,7 +126,7 @@ export function Header() {
 function MobileNav() {
   const [open, setOpen] = React.useState(false)
   const { path } = useRoute()
-  const { cartCount } = useStore()
+  const { cartCount, setCartOpen } = useStore()
 
   /* The router dispatches popstate on every navigation (links, back,
      forward) — closing on that event covers all route changes without
@@ -146,8 +148,8 @@ function MobileNav() {
 
       <SheetContent side="right" className="w-[min(19rem,85vw)] gap-0">
         <SheetHeader className="border-b border-border/70 pb-4 pr-10">
-          <SheetTitle className="font-display text-[1.1rem] font-semibold">The Gentle Twist</SheetTitle>
-          <SheetDescription className="text-[0.8125rem]">Studio No. 4 · Erode, Tamil Nadu</SheetDescription>
+          <SheetTitle className="font-display text-[1.25rem] font-semibold">The Gentle Twist</SheetTitle>
+          <SheetDescription className="text-[0.8125rem]">Studio No. 4 · Erode, Mumbai</SheetDescription>
         </SheetHeader>
 
         <nav aria-label="Mobile" className="flex flex-col gap-1 p-3">
@@ -173,10 +175,13 @@ function MobileNav() {
         </nav>
 
         <div className="mt-auto space-y-1 border-t border-border/70 p-3">
-          <Link
-            to="/cart"
-            onClick={() => setOpen(false)}
-            className={`flex h-12 items-center justify-between rounded-lg px-3 text-[0.95rem] transition-colors ${
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              setCartOpen(true)
+            }}
+            className={`flex h-12 w-full items-center justify-between rounded-lg px-3 text-[0.95rem] transition-colors ${
               isActive(path, "/cart")
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -191,7 +196,7 @@ function MobileNav() {
                 {cartCount}
               </span>
             )}
-          </Link>
+          </button>
           <a
             href="mailto:studio@thegentletwist.in?subject=Commission%20enquiry"
             className="flex h-12 items-center gap-2.5 rounded-lg px-3 text-[0.95rem] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
@@ -199,8 +204,8 @@ function MobileNav() {
             <Mail className="size-4" aria-hidden="true" />
             Begin a commission
           </a>
-          <p className="px-3 pb-1 pt-3 text-[0.75rem] leading-relaxed text-muted-foreground">
-            One artisan · One piece · No machines
+          <p className="accent-lux px-3 pb-1 pt-3 text-[1.05rem] leading-relaxed text-muted-foreground">
+            Shaped by hand · One stem at a time
           </p>
         </div>
       </SheetContent>

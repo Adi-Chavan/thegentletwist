@@ -1,28 +1,48 @@
 import * as React from "react"
 import { CATEGORIES, COLLECTIONS, FREE_SHIPPING_THRESHOLD } from "@/lib/types"
 import { formatINR } from "@/lib/format"
-import { Link } from "@/lib/router"
+import { Link, navigate, useRoute } from "@/lib/router"
 import { useStore } from "@/lib/store"
-import { ProductArt } from "@/components/art/ProductArt"
 import { Reveal } from "@/components/Reveal"
 import { buttonVariants } from "@/components/ui/button"
-import { Eyebrow, ProductCard } from "@/pages/HomePage"
+import { Eyebrow } from "@/components/SectionHeading"
+import { ProductCard } from "@/components/shop/ProductCard"
+import { FeaturedCollection } from "@/components/shop/FeaturedCollection"
 import { TESTIMONIALS } from "@/lib/data"
+import { ProductImage } from "@/components/shop/ProductImage"
 import { BotanicalSectionDecoration } from "@/components/botanical/Botanical"
 
 /* ------------------------------------------------------------------ */
-/* Shop page — category filter, sort, quiet grid                       */
+/* Shop page — URL-driven category/collection filters, sort, grid      */
 /* ------------------------------------------------------------------ */
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating"
 
 export function ShopPage() {
   const { products } = useStore()
-  const [category, setCategory] = React.useState<string>("all")
+  const { query } = useRoute()
+  /* Filters are read straight from the URL — <ShopPage /> is keyed by the
+     query string in App, so they are always in sync with the address bar
+     and every filter state is a shareable link. */
+  const category = query.get("category") ?? "all"
+  const collection = query.get("collection") ?? "all"
   const [sort, setSort] = React.useState<SortKey>("featured")
 
+  const setFilters = (nextCategory: string, nextCollection: string) => {
+    const params = new URLSearchParams()
+    if (nextCategory !== "all") params.set("category", nextCategory)
+    if (nextCollection !== "all") params.set("collection", nextCollection)
+    const qs = params.toString()
+    navigate(`/shop${qs ? `?${qs}` : ""}`, { keepScroll: true })
+  }
+
   const visible = React.useMemo(() => {
-    const list = products.filter((p) => p.active && (category === "all" || p.category === category))
+    const list = products.filter(
+      (p) =>
+        p.active &&
+        (category === "all" || p.category === category) &&
+        (collection === "all" || p.collection === collection)
+    )
     switch (sort) {
       case "price-asc":
         return [...list].sort((a, b) => a.price - b.price)
@@ -33,30 +53,42 @@ export function ShopPage() {
       default:
         return [...list].sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false))
     }
-  }, [products, category, sort])
+  }, [products, category, collection, sort])
 
   return (
-    <div className="relative isolate container-lux py-14">
+    <div className="relative isolate container-lux py-10 sm:py-12">
       <BotanicalSectionDecoration scene="shop" clip={false} />
       <Reveal>
         <Eyebrow>The pieces</Eyebrow>
-        <h1 className="mt-3 font-display text-[2.2rem] font-semibold sm:text-[2.6rem]">Shop all pieces</h1>
+        <h1 className="mt-3 font-display text-display-xl font-semibold">Shop all pieces</h1>
         <p className="mt-4 max-w-[34rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Every piece is made to order — one artisan per piece, dyed in small batches. Filter by category, sort as you
-          like; the queue moves slowly and the crochet stays true.
+          Every piece is shaped by hand, made to order. Filter by category or collection, sort as you like — the
+          queue moves slowly and every bloom is shaped for you.
         </p>
       </Reveal>
 
       <div className="mt-10 flex flex-col gap-4 border-y border-border/70 py-4 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <FilterChip active={category === "all"} onClick={() => setCategory("all")}>
+          <FilterChip
+            active={category === "all" && collection === "all"}
+            onClick={() => setFilters("all", "all")}
+          >
             All
           </FilterChip>
           {CATEGORIES.map((c) => (
-            <FilterChip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>
+            <FilterChip
+              key={c.id}
+              active={category === c.id}
+              onClick={() => setFilters(c.id, "all")}
+            >
               {c.name}
             </FilterChip>
           ))}
+          {collection !== "all" && (
+            <FilterChip active onClick={() => setFilters(category, "all")}>
+              {COLLECTIONS.find((c) => c.id === collection)?.name} ×
+            </FilterChip>
+          )}
         </div>
         <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
           Sort
@@ -79,7 +111,7 @@ export function ShopPage() {
 
       <div className="mt-8 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((product) => (
-          <ProductCard key={product.id} product={product} art={product.art} />
+          <ProductCard key={product.id} product={product} />
         ))}
       </div>
     </div>
@@ -110,66 +142,33 @@ function FilterChip({
 }
 
 /* ------------------------------------------------------------------ */
-/* Collections page — the four edits                                   */
+/* Collections page — the five edits                                   */
 /* ------------------------------------------------------------------ */
 
 export function CollectionsPage() {
   const { products } = useStore()
 
   return (
-    <div className="relative isolate container-lux py-14">
+    <div className="relative isolate container-lux py-10 sm:py-12">
       <BotanicalSectionDecoration scene="collections" clip={false} />
       <Reveal>
         <Eyebrow>The edits</Eyebrow>
-        <h1 className="mt-3 font-display text-[2.2rem] font-semibold sm:text-[2.6rem]">Collections</h1>
+        <h1 className="mt-3 font-display text-display-xl font-semibold">Collections</h1>
         <p className="mt-4 max-w-[34rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Four edits a year — small, quiet palettes worked across a handful of pieces. Each collection is dyed in one
-          batch, so tones match across the edit.
+          Five curated groups, each built around one way of living with handmade flowers — gathered, potted, worn,
+          or made only for you.
         </p>
       </Reveal>
 
       <div className="mt-14 space-y-16">
-        {COLLECTIONS.map((collection) => {
-          const pieces = products.filter((p) => p.active && p.collection === collection.id)
-          return (
-            <Reveal key={collection.id}>
-              <section className="grid items-center gap-10 border-t border-border/70 pt-14 first:border-0 first:pt-0 lg:grid-cols-[1fr_1.5fr]">
-                <div>
-                  <p className="eyebrow text-muted-foreground">{collection.eyebrow}</p>
-                  <h2 className="mt-3 font-display text-[1.9rem] font-semibold">{collection.name}</h2>
-                  <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">{collection.blurb}</p>
-                  <Link
-                    to={`/shop?collection=${collection.id}`}
-                    className="link-lux mt-6 text-muted-foreground hover:text-foreground"
-                  >
-                    Shop the edit
-                  </Link>
-                </div>
-                <div className="grid gap-6 sm:grid-cols-[1.1fr_1fr]">
-                  <div className="overflow-hidden border border-border/70 bg-card">
-                    <ProductArt art={collection.art} className="h-auto w-full" />
-                  </div>
-                  <ul className="space-y-3">
-                    {pieces.slice(0, 5).map((piece) => (
-                      <li key={piece.id}>
-                        <a
-                          href={`/piece/${piece.slug}`}
-                          className="flex items-baseline justify-between gap-3 border-b border-border/70 pb-2.5 text-[0.875rem]"
-                        >
-                          <span className="font-medium">{piece.name}</span>
-                          <span className="shrink-0 text-muted-foreground">{formatINR(piece.price)}</span>
-                        </a>
-                      </li>
-                    ))}
-                    {pieces.length === 0 && (
-                      <li className="text-[0.8125rem] text-muted-foreground">Pieces join the edit soon.</li>
-                    )}
-                  </ul>
-                </div>
-              </section>
-            </Reveal>
-          )
-        })}
+        {COLLECTIONS.map((collection, i) => (
+          <FeaturedCollection
+            key={collection.id}
+            collection={collection}
+            pieces={products.filter((p) => p.active && p.collection === collection.id)}
+            index={i}
+          />
+        ))}
       </div>
     </div>
   )
@@ -184,28 +183,29 @@ export function AboutPage() {
   const hero = products.find((p) => p.active && p.featured) ?? products[0]
 
   return (
-    <div className="relative isolate container-lux py-14">
+    <div className="relative isolate container-lux py-10 sm:py-12">
       <BotanicalSectionDecoration scene="about" clip={false} />
       <Reveal className="mx-auto max-w-[42rem] text-center">
         <Eyebrow>About the studio</Eyebrow>
-        <h1 className="mt-3 font-display text-[2.2rem] font-semibold leading-[1.12] sm:text-[2.6rem]">
-          One artisan. One piece.
+        <h1 className="mt-3 font-display text-display-xl font-semibold">
+          One studio. One bloom
           <br />
-          No machines.
+          at a time.
         </h1>
         <p className="mx-auto mt-6 max-w-[36rem] text-[1rem] leading-relaxed text-muted-foreground">
-          The Gentle Twist is a small hand-crochet studio in Erode, Tamil Nadu. Cottons are chosen by hand and
-          pre-washed twice, every piece is crocheted by a single artisan from first knot to final tail, and finished
-          work is pinned, misted and rested under weights so the stitches settle into lines that stay true for decades.
+          The Gentle Twist is a small floral-art studio in Erode, Mumbai. Every piece begins as ordinary
+          chenille stems — pipe cleaners — chosen by hand for colour and shaped, petal by petal, into flowers that
+          stay. Bouquets are gathered one stem at a time, arrangements are proportioned by eye, and nothing is made
+          by machine or mould.
         </p>
         <p className="mx-auto mt-4 max-w-[36rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Pieces are made to order rather than stocked — the queue moves slowly, dye lots are small, and nothing is
-          worked by machine. Free standard shipping above {formatINR(FREE_SHIPPING_THRESHOLD)}; express dispatch in
-          2–3 days when the queue allows.
+          Pieces are made to order rather than stocked — the queue moves slowly, palettes are mixed per order, and
+          no two blooms are ever alike. Free standard shipping above {formatINR(FREE_SHIPPING_THRESHOLD)}; express
+          dispatch in 2–3 days when the queue allows.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link to="/shop" className={buttonVariants({ size: "lg" })}>
-            Browse the pieces
+            Explore the pieces
           </Link>
           <Link to="/craft" className={buttonVariants({ size: "lg", variant: "outline" })}>
             The craft
@@ -215,11 +215,12 @@ export function AboutPage() {
 
       {hero && (
         <Reveal className="mx-auto mt-14 max-w-[36rem]" delay={100}>
-          <div className="overflow-hidden border border-border/70 bg-card">
-            <ProductArt art={hero.art} className="h-auto w-full" />
+          <div className="overflow-hidden border border-border/70">
+            <ProductImage image={hero.images[0]} alt={hero.name} className="aspect-[4/3]" />
           </div>
           <p className="mt-3 text-center text-[0.8125rem] text-muted-foreground">
-            {hero.name} — {hero.tagline}
+            {hero.name}
+            {hero.tagline ? ` — ${hero.tagline}` : ""}
           </p>
         </Reveal>
       )}
@@ -227,13 +228,13 @@ export function AboutPage() {
       <section className="mx-auto mt-20 max-w-[46rem]">
         <Reveal>
           <Eyebrow>Notes</Eyebrow>
-          <h2 className="mt-3 text-center font-display text-[1.9rem] font-semibold">Two years on, still argued over</h2>
+          <h2 className="mt-3 text-center font-display text-display-md font-semibold">A year on, still argued over</h2>
         </Reveal>
         <div className="mt-10 grid gap-8 md:grid-cols-2">
           {TESTIMONIALS.slice(0, 4).map((t, i) => (
             <Reveal key={t.name} delay={i * 80}>
               <figure className="card-lux flex h-full flex-col p-6">
-                <blockquote className="flex-1 text-[0.9375rem] leading-relaxed">"{t.quote}"</blockquote>
+                <blockquote className="accent-lux flex-1 text-[1.3rem] leading-relaxed">"{t.quote}"</blockquote>
                 <figcaption className="mt-5 text-[0.8125rem]">
                   <span className="font-medium">{t.name}</span>
                   <span className="text-muted-foreground"> · {t.city}</span>
@@ -247,4 +248,3 @@ export function AboutPage() {
     </div>
   )
 }
-

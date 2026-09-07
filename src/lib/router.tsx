@@ -8,29 +8,22 @@ import * as React from "react"
 interface RouteState {
   path: string
   query: URLSearchParams
-  key: number
 }
 
 const RouterContext = React.createContext<RouteState | null>(null)
 
 export function parseLocation(): RouteState {
-  const search = window.location.search
   return {
     path: window.location.pathname.replace(/\/+$/, "") || "/",
-    query: new URLSearchParams(search),
-    key: Date.now(),
+    query: new URLSearchParams(window.location.search),
   }
 }
 
-export function navigate(
-  to: string,
-  opts: { replace?: boolean; keepScroll?: boolean } = {}
-) {
-  const url = to.startsWith("http") ? to : `${to}`
+export function navigate(to: string, opts: { replace?: boolean; keepScroll?: boolean } = {}) {
   if (opts.replace) {
-    window.history.replaceState({}, "", url)
+    window.history.replaceState({}, "", to)
   } else {
-    window.history.pushState({}, "", url)
+    window.history.pushState({}, "", to)
   }
   window.dispatchEvent(new PopStateEvent("popstate"))
   if (!opts.keepScroll) {
