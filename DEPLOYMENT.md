@@ -7,7 +7,7 @@ git-ignored `.dev.vars` for local testing).
 ```
 Browser ──POST /api/checkout──▶ Cloudflare Function ──▶ Razorpay Orders API
                                         │
-                                        └──▶ Google Sheet (private ledger)
+                                        └──▶ Apps Script ledger (private sheet)
 Razorpay ──POST /api/webhooks/razorpay──▶ Cloudflare Function ──▶ Sheet (Draft→Paid)
 ```
 
@@ -56,10 +56,8 @@ git-ignored `.dev.vars` for local `wrangler pages dev` testing; see
 | `RAZORPAY_KEY_ID` | Razorpay Dashboard → Settings → API Keys → **Key Id** (`rzp_test_…` or `rzp_live_…`) | No (publishable) |
 | `RAZORPAY_KEY_SECRET` | Same page → generate keys → **Key Secret** | **Yes** |
 | `RAZORPAY_WEBHOOK_SECRET` | The secret *you* type when creating the webhook (step 4) — must match exactly | **Yes** |
-| `GOOGLE_SA_EMAIL` | Service-account JSON → `client_email` | Sensitive |
-| `GOOGLE_SA_PRIVATE_KEY` | Service-account JSON → `private_key` (multiline or `\n`-escaped both work) | **Yes** |
-| `GOOGLE_SHEETS_ID` | The long id in the ledger sheet's URL (`…/d/<ID>/edit`) | Sensitive |
-| `GOOGLE_SHEETS_TAB` | Tab name — default `Orders` (optional) | No |
+| `GOOGLE_SCRIPT_URL` | The Apps Script Web App's `/exec` URL (step 5) | Sensitive |
+| `GOOGLE_SCRIPT_SECRET` | The shared secret — must match the script's `SECRET` Script Property exactly | **Yes** |
 | `ALLOWED_ORIGINS` | Optional — see step 2 | No |
 
 Notes:
@@ -67,9 +65,9 @@ Notes:
 - **Test/live separation:** use `rzp_test_…` keys on **Preview**, `rzp_live_…`
   keys on **Production** (live requires completed Razorpay KYC). Never mix a
   test key id with a live secret.
-- **Ledger off mode:** leave all four `GOOGLE_*` empty and orders still work
-  (no sheet, no webhook confirmation) — useful while the sheet is being set
-  up. Setting only *some* of the first three fails orders loudly, by design.
+- **Ledger off mode:** leave both `GOOGLE_SCRIPT_*` empty and orders still
+  work (no sheet, no webhook confirmation) — useful while the ledger is
+  being set up. Setting only one of them fails orders loudly, by design.
 - If a secret ever leaks, rotate it in Razorpay/Google and update the Pages
   env — no redeploy needed beyond re-running the build.
 
@@ -86,25 +84,26 @@ Notes:
 5. Save, then use Razorpay's **Send test webhook** and confirm a 200 in the
    webhook log.
 
-## 5. Google Sheets (the private order ledger)
 
-1. Create a spreadsheet; add a tab named `Orders` (or set `GOOGLE_SHEETS_TAB`).
-2. Copy its **Sheet ID** from the URL into `GOOGLE_SHEETS_ID`.
-3. Google Cloud Console:
-   - Enable the **Google Sheets API**.
-   - **IAM → Service Accounts → Create** (no special roles needed) →
-     **Keys → Add key → JSON** → download.
-   - From the JSON: `client_email` → `GOOGLE_SA_EMAIL`, `private_key` →
-     `GOOGLE_SA_PRIVATE_KEY`.
-4. **Share the spreadsheet** with the service account's email as **Editor** —
-   exactly one grantee. Never share it "Anyone with the link": customer names,
-   phones, emails and addresses live only in this private sheet and the
-   Razorpay dashboard.
-5. The ledger initialises itself on the first order: header row + dropdown
+## 5. Google Apps Script ledger (the private order ledger)
+
+1. Create a spreadsheet; add a tab named **`Orders`**.
+2. **Extensions → Apps Script**; replace the editor's contents with this
+   repository's **`Code.gs`**, then save.
+3. **Project Settings → Script Properties → Add**: key `SECRET`, value = a
+   long random string (the same value goes into the `GOOGLE_SCRIPT_SECRET`
+   Pages env). Kept out of the source code.
+4. **Deploy → New deployment → Web app**:
+   - **Execute as:** `Me` (the spreadsheet's owner — the sheet is shared
+     with nobody, not even a service account)
+   - **Who has access:** `Anyone`
+5. Copy the **`/exec` URL** into the `GOOGLE_SCRIPT_URL` Pages env (the URL
+   ends in `/exec`, not `/dev`).
+6. The ledger initialises itself on the first order: header row + dropdown
    validation on **Payment Status** (`Draft / Paid / Failed / Refunded`) and
    **Order Status** (`Placed / Packed / Shipped / Delivered / Cancelled`).
-   The studio manages Order Status and Tracking Number by hand in the sheet;
-   the system never rewrites them.
+   The studio manages Order Status (Q) and Tracking Number (R) by hand in
+   the sheet; the system never rewrites them.
 
 ## 6. Go-live checklist
 

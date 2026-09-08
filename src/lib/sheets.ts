@@ -1,62 +1,58 @@
 import type { CheckoutCustomer, CheckoutOrder, CheckoutPayment } from "./checkout.ts"
 
 /**
- * Google Sheets order log — the studio's ledger for checkout orders.
+ * Google Apps Script order ledger — the studio's ledger for checkout orders.
  *
- * SERVER-SIDE ONLY — imported exclusively by the checkout function
- * (`functions/api/checkout.ts`). It reads the service-account credentials
- * from the server environment and must never be imported from browser code;
- * nothing in the browser bundle references it.
+ * SERVER-SIDE ONLY — imported exclusively by the two API functions
+ * (`functions/api/checkout.ts`, `functions/api/webhooks/razorpay.ts`). It
+ * must never be imported from browser code; nothing in the browser bundle
+ * references it.
  *
- * The service account is scoped to one spreadsheet and nothing more: the
- * OAuth scope requested is `https://www.googleapis.com/auth/spreadsheets` —
- * deliberately never a Drive scope — and the target sheet is the only
- * document shared with the account's email. The rest of Drive stays
- * invisible to the key.
+ * Architecture: the private Orders spreadsheet lives in the studio's own
+ * Drive. A Google Apps Script Web App (`Code.gs`, deployed "Execute as Me")
+ * runs as the spreadsheet's owner, so the sheet is shared with nobody — not
+ * even a service account. This module talks only to that Web App's `/exec`
+ * endpoint: every request is a POST whose JSON body carries the action, the
+ * fields and the shared secret (over HTTPS — never in the URL, never
+ * logged, never exposed to the browser). The secret must be set to the same
+ * value on both sides: `GOOGLE_SCRIPT_SECRET` here, the script's `SECRET`
+ * Script Property there.
  *
- * Privacy: the spreadsheet itself must be shared with exactly one grantee —
- * the service account's email (Editor) — and never with "Anyone with the
- * link". Customer names, phone numbers, emails and addresses live only in
+ * Privacy: customer names, phone numbers, emails and addresses live only in
  * this private sheet and the Razorpay dashboard: the site exposes no read
  * endpoint, no unauthenticated write path, and no page that shows one
  * customer another's data.
  *
- * Failure is fail-safe: every problem — auth, network, rejection, malformed
- * response — throws, and the checkout function answers 502 without
+ * Failure is fail-safe: every problem — network, rejection, malformed
+ * response — throws, and the calling function answers 502 without
  * confirming anything. A row that was never written is an order the studio
  * never saw, so a throw must never reach the customer as success.
  */
 
 /** The members this integration reads from the Pages environment. */
 export interface SheetsEnv {
-  GOOGLE_SA_EMAIL?: string
-  GOOGLE_SA_PRIVATE_KEY?: string
-  GOOGLE_SHEETS_ID?: string
-  GOOGLE_SHEETS_TAB?: string
+  /** The Apps Script Web App's `/exec` URL (Code.gs, step 5). */
+  GOOGLE_SCRIPT_URL?: string
+  /** The shared secret — must match the script's `SECRET` Script Property. */
+  GOOGLE_SCRIPT_SECRET?: string
 }
 
 export interface SheetsConfig {
-  /** Service-account email — the JSON key's `client_email`. */
-  saEmail: string
-  /** PKCS#8 private key PEM from the service-account JSON key. */
-  saPrivateKey: string
-  /** The spreadsheet's id — the long segment in its URL. */
-  spreadsheetId: string
-  /** The tab rows are appended to. */
-  tab: string
+  /** The Web App's `/exec` URL. */
+  scriptUrl: string
+  /** The shared secret — travels inside the POST body only. */
+  scriptSecret: string
 }
 
-/** Reads the sheet configuration — null when unconfigured (the log is off),
-    a thrown error when partially configured: a misconfigured log must fail
-    loudly, never silently drop rows. */
+/** Reads the ledger configuration — null when unconfigured (the ledger is
+    off), a thrown error when partially configured: a misconfigured ledger
+    must fail loudly, never silently drop rows. */
 export function readSheetsConfig(env: SheetsEnv): SheetsConfig | null {
-  const saEmail = env.GOOGLE_SA_EMAIL?.trim() ?? ""
-  const saPrivateKey = env.GOOGLE_SA_PRIVATE_KEY?.trim() ?? ""
-  const spreadsheetId = env.GOOGLE_SHEETS_ID?.trim() ?? ""
-  const provided = [saEmail, saPrivateKey, spreadsheetId].filter((v) => v !== "").length
-  if (provided === 0) return null
-  if (provided < 3) throw new Error("google sheets config is incomplete")
-  return { saEmail, saPrivateKey, spreadsheetId, tab: env.GOOGLE_SHEETS_TAB?.trim() || "Orders" }
+  const scriptUrl = env.GOOGLE_SCRIPT_URL?.trim() ?? ""
+  const scriptSecret = env.GOOGLE_SCRIPT_SECRET?.trim() ?? ""
+  if (scriptUrl === "" && scriptSecret === "") return null
+  if (scriptUrl === "" || scriptSecret === "") throw new Error("google apps script config is incomplete")
+  return { scriptUrl, scriptSecret }
 }
 
 /* ---- The two status vocabularies ----
@@ -136,159 +132,35 @@ export function orderRow(
   ]
 }
 
-/* ---- Service-account auth + the Sheets REST calls (no SDK, no deps) ---- */
+/* ---- The Apps Script client (no SDK, no dependencies) ---- */
 
-const TOKEN_URL = "https://oauth2.googleapis.com/token"
-/* Sheets API only — never Drive. */
-const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
-const API = "https://sheets.googleapis.com/v4/spreadsheets"
 const TIMEOUT_MS = 10_000
 
-const b64url = (data: Uint8Array): string => {
-  let binary = ""
-  for (const byte of data) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-}
-
-/** Decodes the PEM's base64 body — tolerating the escaped newlines that
-    environment-variable storage introduces. */
-function privateKeyBytes(pem: string): Uint8Array<ArrayBuffer> {
-  const body = pem
-    .replace(/\\n/g, "\n")
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "")
-  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
-}
-
-/** Signs an RS256 JWT with the service-account key (WebCrypto — no
-    dependencies) and exchanges it for a short-lived access token scoped to
-    the Sheets API. */
-async function accessToken(config: SheetsConfig): Promise<string> {
-  const enc = new TextEncoder()
-  const now = Math.floor(Date.now() / 1000)
-  const encode = (value: object) => b64url(enc.encode(JSON.stringify(value)))
-  const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
-    iss: config.saEmail,
-    aud: TOKEN_URL,
-    scope: SHEETS_SCOPE,
-    iat: now,
-    exp: now + 3600,
-  })}`
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    privateKeyBytes(config.saPrivateKey),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  )
-  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(unsigned))
-  const assertion = `${unsigned}.${b64url(new Uint8Array(signature))}`
-
-  const res = await fetch(TOKEN_URL, {
+/** POSTs one action to the Web App. The shared secret travels inside the
+    JSON body over HTTPS — never in the URL, never logged. The script
+    answers JSON: `{ ok: true, result }` or `{ ok: false, error }`. */
+async function callScript<T>(
+  config: SheetsConfig,
+  action: string,
+  fields: Record<string, unknown>,
+): Promise<T> {
+  const res = await fetch(config.scriptUrl, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+    headers: { "content-type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ secret: config.scriptSecret, action, ...fields }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
-  if (!res.ok) throw new Error(`google token endpoint responded ${res.status}`)
-  const token = (await res.json()) as { access_token?: unknown }
-  if (typeof token.access_token !== "string") throw new Error("google token response missing access_token")
-  return token.access_token
+  if (!res.ok) throw new Error(`apps script responded ${res.status}`)
+  const done = (await res.json()) as { ok?: unknown; error?: unknown; result?: unknown }
+  if (done.ok !== true) throw new Error(`apps script rejected ${action}: ${String(done.error ?? "unknown")}`)
+  return done.result as T
 }
 
-/** Applies the two status dropdowns — Payment Status (column P) and Order
-    Status (column Q), rows 2 down — so the client's manual editing stays
-    inside the agreed vocabularies. Runs once, alongside the header row.
-    Best-effort by design: dropdowns are editing comfort, and an order must
-    never fail over cosmetics — a failure is logged and skipped. */
-async function applyStatusDropdowns(token: string, config: SheetsConfig): Promise<void> {
-  try {
-    const meta = await fetch(`${API}/${config.spreadsheetId}?fields=sheets.properties`, {
-      headers: { authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!meta.ok) throw new Error(`google sheets metadata responded ${meta.status}`)
-    const book = (await meta.json()) as {
-      sheets?: { properties?: { sheetId?: unknown; title?: unknown } }[]
-    }
-    const sheet = book.sheets?.find((entry) => entry.properties?.title === config.tab)
-    const sheetId = sheet?.properties?.sheetId
-    if (typeof sheetId !== "number") throw new Error("google sheets tab not found")
-
-    /* Column indexes: P = 15, Q = 16 (zero-based); row 1 stays header. */
-    const dropdown = (column: number, values: readonly string[]) => ({
-      setDataValidation: {
-        range: { sheetId, startRowIndex: 1, startColumnIndex: column, endColumnIndex: column + 1 },
-        rule: {
-          condition: { type: "ONE_OF_LIST", values: values.map((value) => ({ userEnteredValue: value })) },
-          showCustomUi: true,
-          strict: true,
-        },
-      },
-    })
-    const res = await fetch(`${API}/${config.spreadsheetId}:batchUpdate`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        requests: [dropdown(15, PAYMENT_STATUSES), dropdown(16, ORDER_STATUSES)],
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!res.ok) throw new Error(`google sheets validation responded ${res.status}`)
-  } catch (error) {
-    console.error("[sheets] status dropdowns could not be applied — continuing:", error)
-  }
-}
-
-/** Writes the header row when the tab's first row is empty — the ledger
-    initialises itself on its first order. */
-async function ensureHeaders(token: string, config: SheetsConfig): Promise<void> {
-  const tab = encodeURIComponent(config.tab)
-  const read = await fetch(`${API}/${config.spreadsheetId}/values/${tab}!1:1`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (!read.ok) throw new Error(`google sheets read responded ${read.status}`)
-  const sheet = (await read.json()) as { values?: unknown }
-  const first = Array.isArray(sheet.values) ? sheet.values[0] : undefined
-  if (Array.isArray(first) && first.some((cell) => typeof cell === "string" && cell.trim() !== "")) return
-
-  const write = await fetch(`${API}/${config.spreadsheetId}/values/${tab}!A1?valueInputOption=RAW`, {
-    method: "PUT",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ values: [ORDER_HEADERS] }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (!write.ok) throw new Error(`google sheets header write responded ${write.status}`)
-  await applyStatusDropdowns(token, config)
-}
-
-/** Appends the order row. RAW input — customer-provided text is stored
-    literally and can never execute as a spreadsheet formula. */
-async function appendRow(token: string, config: SheetsConfig, row: (string | number)[]): Promise<void> {
-  const res = await fetch(
-    `${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-    {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ values: [row] }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    },
-  )
-  if (!res.ok) throw new Error(`google sheets append responded ${res.status}`)
-  const done = (await res.json()) as { updates?: { updatedRows?: unknown } }
-  const updated = done.updates?.updatedRows
-  if (typeof updated !== "number" || updated < 1) throw new Error("google sheets append reported no rows")
-}
-
-/** Writes one order row — creating the header row on first use. Throws on
-    any failure; the caller must answer a throw with a 502 and confirm
-    nothing. */
+/** Writes one order row — the script creates the header row and the two
+    status dropdowns on first use. Throws on any failure; the caller must
+    answer a throw with a 502 and confirm nothing. */
 export async function writeOrderRow(config: SheetsConfig, row: (string | number)[]): Promise<void> {
-  const token = await accessToken(config)
-  await ensureHeaders(token, config)
-  await appendRow(token, config, row)
+  await callScript(config, "append", { row })
 }
 
 /** What marking a payment achieved: the row moved to Paid, was already
@@ -300,52 +172,30 @@ export type MarkPaidResult = "updated" | "already-paid" | "missing"
     payment always outranks one that bounced), or no such Razorpay order id. */
 export type MarkFailedResult = "failed" | "skipped" | "missing"
 
-/** Locates the ledger row that carries a Razorpay order id — its 1-based
-    row number and current payment status. The ledger's Razorpay columns:
-    N = order id, O = payment id, P = payment status. One read; trailing
-    empty cells may trim, so every cell is read defensively. */
-async function findPaymentRow(
-  token: string,
-  config: SheetsConfig,
-  razorpayOrderId: string,
-): Promise<{ rowNumber: number; paymentStatus: string } | null> {
-  const read = await fetch(`${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!N1:P`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (!read.ok) throw new Error(`google sheets read responded ${read.status}`)
-  const sheet = (await read.json()) as { values?: unknown }
-  const rows = Array.isArray(sheet.values) ? sheet.values : []
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i]
-    if (!Array.isArray(row)) continue
-    if (String(row[0] ?? "") !== razorpayOrderId) continue
-    return { rowNumber: i + 1, paymentStatus: String(row[2] ?? "") }
-  }
-  return null
+/** What the endpoint needs to replay an order whose response was lost: the
+    order's identity, its payable amount and the payment hand-off state. */
+export interface AttemptReplay {
+  orderId: string
+  total: number
+  razorpayOrderId: string
+  razorpayPaymentId: string
+  paymentStatus: string
 }
 
-/** Writes one row's payment cells (O = payment id, P = payment status).
-    Absolute values, never increments — racing re-deliveries converge on
-    the same cells. Never touches column Q: Order Status belongs to the
-    studio's manual editing and is always preserved. */
-async function writeStatusCells(
-  token: string,
-  config: SheetsConfig,
-  rowNumber: number,
-  razorpayPaymentId: string,
-  paymentStatus: (typeof PAYMENT_STATUSES)[number],
-): Promise<void> {
-  const write = await fetch(
-    `${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!O${rowNumber}:P${rowNumber}?valueInputOption=RAW`,
-    {
-      method: "PUT",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ values: [[razorpayPaymentId, paymentStatus]] }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    },
-  )
-  if (!write.ok) throw new Error(`google sheets update responded ${write.status}`)
+/** Finds a ledger row by its Attempt ID — the browser's per-cart id. A hit
+    means this exact cart was already accepted; the endpoint replays the
+    original order instead of minting a second one. Returns null when the
+    attempt id is unknown. */
+export async function findAttempt(config: SheetsConfig, attemptId: string): Promise<AttemptReplay | null> {
+  const replay = await callScript<AttemptReplay | null>(config, "findAttempt", { attemptId })
+  if (replay === null || typeof replay !== "object") return null
+  return {
+    orderId: String(replay.orderId ?? ""),
+    total: Number(replay.total ?? 0),
+    razorpayOrderId: String(replay.razorpayOrderId ?? ""),
+    razorpayPaymentId: String(replay.razorpayPaymentId ?? ""),
+    paymentStatus: String(replay.paymentStatus ?? ""),
+  }
 }
 
 /** Marks one order's payment as Paid — the webhook's authoritative
@@ -362,12 +212,10 @@ export async function markOrderPaid(
   razorpayOrderId: string,
   razorpayPaymentId: string,
 ): Promise<MarkPaidResult> {
-  const token = await accessToken(config)
-  const found = await findPaymentRow(token, config, razorpayOrderId)
-  if (found === null) return "missing"
-  if (found.paymentStatus === PAYMENT_PAID) return "already-paid"
-  await writeStatusCells(token, config, found.rowNumber, razorpayPaymentId, PAYMENT_PAID)
-  return "updated"
+  const done = await callScript<MarkPaidResult>(config, "markPaid", { razorpayOrderId, razorpayPaymentId })
+  const result = String(done ?? "")
+  if (result === "updated" || result === "already-paid" || result === "missing") return result
+  throw new Error(`apps script markPaid returned an unexpected result: ${result}`)
 }
 
 /** Marks one order's payment as Failed — a payment.failed delivery. Only a
@@ -379,49 +227,8 @@ export async function markPaymentFailed(
   config: SheetsConfig,
   razorpayOrderId: string,
 ): Promise<MarkFailedResult> {
-  const token = await accessToken(config)
-  const found = await findPaymentRow(token, config, razorpayOrderId)
-  if (found === null) return "missing"
-  if (found.paymentStatus !== PAYMENT_DRAFT) return "skipped"
-  await writeStatusCells(token, config, found.rowNumber, "", PAYMENT_FAILED)
-  return "failed"
-}
-
-/** What the endpoint needs to replay an order whose response was lost: the
-    order's identity, its payable amount and the payment hand-off state. */
-export interface AttemptReplay {
-  orderId: string
-  total: number
-  razorpayOrderId: string
-  razorpayPaymentId: string
-  paymentStatus: string
-}
-
-/** Finds a ledger row by its Attempt ID — the browser's per-cart id. A hit
-    means this exact cart was already accepted; the endpoint replays the
-    original order instead of minting a second one. Ledger columns:
-    A = order id, M = total, N/O = razorpay ids, P = payment status,
-    S = attempt id. */
-export async function findAttempt(config: SheetsConfig, attemptId: string): Promise<AttemptReplay | null> {
-  const token = await accessToken(config)
-  const read = await fetch(`${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!A1:S`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (!read.ok) throw new Error(`google sheets read responded ${read.status}`)
-  const sheet = (await read.json()) as { values?: unknown }
-  const rows = Array.isArray(sheet.values) ? sheet.values : []
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i]
-    if (!Array.isArray(row)) continue
-    if (String(row[18] ?? "") !== attemptId) continue
-    return {
-      orderId: String(row[0] ?? ""),
-      total: Number(row[12] ?? 0),
-      razorpayOrderId: String(row[13] ?? ""),
-      razorpayPaymentId: String(row[14] ?? ""),
-      paymentStatus: String(row[15] ?? ""),
-    }
-  }
-  return null
+  const done = await callScript<MarkFailedResult>(config, "markFailed", { razorpayOrderId })
+  const result = String(done ?? "")
+  if (result === "failed" || result === "skipped" || result === "missing") return result
+  throw new Error(`apps script markFailed returned an unexpected result: ${result}`)
 }

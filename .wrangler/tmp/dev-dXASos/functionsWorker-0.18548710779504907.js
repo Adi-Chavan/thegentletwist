@@ -5,13 +5,11 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 var __defProp2 = Object.defineProperty;
 var __name2 = /* @__PURE__ */ __name((target, value) => __defProp2(target, "name", { value, configurable: true }), "__name");
 function readSheetsConfig(env) {
-  const saEmail = env.GOOGLE_SA_EMAIL?.trim() ?? "";
-  const saPrivateKey = env.GOOGLE_SA_PRIVATE_KEY?.trim() ?? "";
-  const spreadsheetId = env.GOOGLE_SHEETS_ID?.trim() ?? "";
-  const provided = [saEmail, saPrivateKey, spreadsheetId].filter((v) => v !== "").length;
-  if (provided === 0) return null;
-  if (provided < 3) throw new Error("google sheets config is incomplete");
-  return { saEmail, saPrivateKey, spreadsheetId, tab: env.GOOGLE_SHEETS_TAB?.trim() || "Orders" };
+  const scriptUrl = env.GOOGLE_SCRIPT_URL?.trim() ?? "";
+  const scriptSecret = env.GOOGLE_SCRIPT_SECRET?.trim() ?? "";
+  if (scriptUrl === "" && scriptSecret === "") return null;
+  if (scriptUrl === "" || scriptSecret === "") throw new Error("google apps script config is incomplete");
+  return { scriptUrl, scriptSecret };
 }
 __name(readSheetsConfig, "readSheetsConfig");
 __name2(readSheetsConfig, "readSheetsConfig");
@@ -21,27 +19,6 @@ var PAYMENT_DRAFT = PAYMENT_STATUSES[0];
 var PAYMENT_PAID = PAYMENT_STATUSES[1];
 var PAYMENT_FAILED = PAYMENT_STATUSES[2];
 var ORDER_PLACED = ORDER_STATUSES[0];
-var ORDER_HEADERS = [
-  "Order ID",
-  "Timestamp",
-  "Customer",
-  "Phone",
-  "Email",
-  "Delivery Address",
-  "Product Details",
-  "Quantity",
-  "Subtotal",
-  "Shipping",
-  "Discount",
-  "Promo",
-  "Total",
-  "Razorpay Order ID",
-  "Razorpay Payment ID",
-  "Payment Status",
-  "Order Status",
-  "Tracking Number",
-  "Attempt ID"
-];
 function orderRow(order, customer, payment, attemptId = "") {
   const address = [customer.address, customer.city, customer.state, customer.pincode].filter((part) => part.trim() !== "").join(", ");
   return [
@@ -68,212 +45,55 @@ function orderRow(order, customer, payment, attemptId = "") {
 }
 __name(orderRow, "orderRow");
 __name2(orderRow, "orderRow");
-var TOKEN_URL = "https://oauth2.googleapis.com/token";
-var SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
-var API = "https://sheets.googleapis.com/v4/spreadsheets";
 var TIMEOUT_MS = 1e4;
-var b64url = /* @__PURE__ */ __name2((data) => {
-  let binary = "";
-  for (const byte of data) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}, "b64url");
-function privateKeyBytes(pem) {
-  const body = pem.replace(/\\n/g, "\n").replace(/-----BEGIN PRIVATE KEY-----/g, "").replace(/-----END PRIVATE KEY-----/g, "").replace(/\s+/g, "");
-  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
-}
-__name(privateKeyBytes, "privateKeyBytes");
-__name2(privateKeyBytes, "privateKeyBytes");
-async function accessToken(config) {
-  const enc = new TextEncoder();
-  const now = Math.floor(Date.now() / 1e3);
-  const encode = /* @__PURE__ */ __name2((value) => b64url(enc.encode(JSON.stringify(value))), "encode");
-  const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
-    iss: config.saEmail,
-    aud: TOKEN_URL,
-    scope: SHEETS_SCOPE,
-    iat: now,
-    exp: now + 3600
-  })}`;
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    privateKeyBytes(config.saPrivateKey),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(unsigned));
-  const assertion = `${unsigned}.${b64url(new Uint8Array(signature))}`;
-  const res = await fetch(TOKEN_URL, {
+async function callScript(config, action, fields) {
+  const res = await fetch(config.scriptUrl, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+    headers: { "content-type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ secret: config.scriptSecret, action, ...fields }),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
-  if (!res.ok) throw new Error(`google token endpoint responded ${res.status}`);
-  const token = await res.json();
-  if (typeof token.access_token !== "string") throw new Error("google token response missing access_token");
-  return token.access_token;
-}
-__name(accessToken, "accessToken");
-__name2(accessToken, "accessToken");
-async function applyStatusDropdowns(token, config) {
-  try {
-    const meta = await fetch(`${API}/${config.spreadsheetId}?fields=sheets.properties`, {
-      headers: { authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    });
-    if (!meta.ok) throw new Error(`google sheets metadata responded ${meta.status}`);
-    const book = await meta.json();
-    const sheet = book.sheets?.find((entry) => entry.properties?.title === config.tab);
-    const sheetId = sheet?.properties?.sheetId;
-    if (typeof sheetId !== "number") throw new Error("google sheets tab not found");
-    const dropdown = /* @__PURE__ */ __name2((column, values) => ({
-      setDataValidation: {
-        range: { sheetId, startRowIndex: 1, startColumnIndex: column, endColumnIndex: column + 1 },
-        rule: {
-          condition: { type: "ONE_OF_LIST", values: values.map((value) => ({ userEnteredValue: value })) },
-          showCustomUi: true,
-          strict: true
-        }
-      }
-    }), "dropdown");
-    const res = await fetch(`${API}/${config.spreadsheetId}:batchUpdate`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        requests: [dropdown(15, PAYMENT_STATUSES), dropdown(16, ORDER_STATUSES)]
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    });
-    if (!res.ok) throw new Error(`google sheets validation responded ${res.status}`);
-  } catch (error) {
-    console.error("[sheets] status dropdowns could not be applied \u2014 continuing:", error);
-  }
-}
-__name(applyStatusDropdowns, "applyStatusDropdowns");
-__name2(applyStatusDropdowns, "applyStatusDropdowns");
-async function ensureHeaders(token, config) {
-  const tab = encodeURIComponent(config.tab);
-  const read = await fetch(`${API}/${config.spreadsheetId}/values/${tab}!1:1`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!read.ok) throw new Error(`google sheets read responded ${read.status}`);
-  const sheet = await read.json();
-  const first = Array.isArray(sheet.values) ? sheet.values[0] : void 0;
-  if (Array.isArray(first) && first.some((cell) => typeof cell === "string" && cell.trim() !== "")) return;
-  const write = await fetch(`${API}/${config.spreadsheetId}/values/${tab}!A1?valueInputOption=RAW`, {
-    method: "PUT",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ values: [ORDER_HEADERS] }),
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!write.ok) throw new Error(`google sheets header write responded ${write.status}`);
-  await applyStatusDropdowns(token, config);
-}
-__name(ensureHeaders, "ensureHeaders");
-__name2(ensureHeaders, "ensureHeaders");
-async function appendRow(token, config, row) {
-  const res = await fetch(
-    `${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-    {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ values: [row] }),
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    }
-  );
-  if (!res.ok) throw new Error(`google sheets append responded ${res.status}`);
+  if (!res.ok) throw new Error(`apps script responded ${res.status}`);
   const done = await res.json();
-  const updated = done.updates?.updatedRows;
-  if (typeof updated !== "number" || updated < 1) throw new Error("google sheets append reported no rows");
+  if (done.ok !== true) throw new Error(`apps script rejected ${action}: ${String(done.error ?? "unknown")}`);
+  return done.result;
 }
-__name(appendRow, "appendRow");
-__name2(appendRow, "appendRow");
+__name(callScript, "callScript");
+__name2(callScript, "callScript");
 async function writeOrderRow(config, row) {
-  const token = await accessToken(config);
-  await ensureHeaders(token, config);
-  await appendRow(token, config, row);
+  await callScript(config, "append", { row });
 }
 __name(writeOrderRow, "writeOrderRow");
 __name2(writeOrderRow, "writeOrderRow");
-async function findPaymentRow(token, config, razorpayOrderId) {
-  const read = await fetch(`${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!N1:P`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!read.ok) throw new Error(`google sheets read responded ${read.status}`);
-  const sheet = await read.json();
-  const rows = Array.isArray(sheet.values) ? sheet.values : [];
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (!Array.isArray(row)) continue;
-    if (String(row[0] ?? "") !== razorpayOrderId) continue;
-    return { rowNumber: i + 1, paymentStatus: String(row[2] ?? "") };
-  }
-  return null;
+async function findAttempt(config, attemptId) {
+  const replay = await callScript(config, "findAttempt", { attemptId });
+  if (replay === null || typeof replay !== "object") return null;
+  return {
+    orderId: String(replay.orderId ?? ""),
+    total: Number(replay.total ?? 0),
+    razorpayOrderId: String(replay.razorpayOrderId ?? ""),
+    razorpayPaymentId: String(replay.razorpayPaymentId ?? ""),
+    paymentStatus: String(replay.paymentStatus ?? "")
+  };
 }
-__name(findPaymentRow, "findPaymentRow");
-__name2(findPaymentRow, "findPaymentRow");
-async function writeStatusCells(token, config, rowNumber, razorpayPaymentId, paymentStatus) {
-  const write = await fetch(
-    `${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!O${rowNumber}:P${rowNumber}?valueInputOption=RAW`,
-    {
-      method: "PUT",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ values: [[razorpayPaymentId, paymentStatus]] }),
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    }
-  );
-  if (!write.ok) throw new Error(`google sheets update responded ${write.status}`);
-}
-__name(writeStatusCells, "writeStatusCells");
-__name2(writeStatusCells, "writeStatusCells");
+__name(findAttempt, "findAttempt");
+__name2(findAttempt, "findAttempt");
 async function markOrderPaid(config, razorpayOrderId, razorpayPaymentId) {
-  const token = await accessToken(config);
-  const found = await findPaymentRow(token, config, razorpayOrderId);
-  if (found === null) return "missing";
-  if (found.paymentStatus === PAYMENT_PAID) return "already-paid";
-  await writeStatusCells(token, config, found.rowNumber, razorpayPaymentId, PAYMENT_PAID);
-  return "updated";
+  const done = await callScript(config, "markPaid", { razorpayOrderId, razorpayPaymentId });
+  const result = String(done ?? "");
+  if (result === "updated" || result === "already-paid" || result === "missing") return result;
+  throw new Error(`apps script markPaid returned an unexpected result: ${result}`);
 }
 __name(markOrderPaid, "markOrderPaid");
 __name2(markOrderPaid, "markOrderPaid");
 async function markPaymentFailed(config, razorpayOrderId) {
-  const token = await accessToken(config);
-  const found = await findPaymentRow(token, config, razorpayOrderId);
-  if (found === null) return "missing";
-  if (found.paymentStatus !== PAYMENT_DRAFT) return "skipped";
-  await writeStatusCells(token, config, found.rowNumber, "", PAYMENT_FAILED);
-  return "failed";
+  const done = await callScript(config, "markFailed", { razorpayOrderId });
+  const result = String(done ?? "");
+  if (result === "failed" || result === "skipped" || result === "missing") return result;
+  throw new Error(`apps script markFailed returned an unexpected result: ${result}`);
 }
 __name(markPaymentFailed, "markPaymentFailed");
 __name2(markPaymentFailed, "markPaymentFailed");
-async function findAttempt(config, attemptId) {
-  const token = await accessToken(config);
-  const read = await fetch(`${API}/${config.spreadsheetId}/values/${encodeURIComponent(config.tab)}!A1:S`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!read.ok) throw new Error(`google sheets read responded ${read.status}`);
-  const sheet = await read.json();
-  const rows = Array.isArray(sheet.values) ? sheet.values : [];
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (!Array.isArray(row)) continue;
-    if (String(row[18] ?? "") !== attemptId) continue;
-    return {
-      orderId: String(row[0] ?? ""),
-      total: Number(row[12] ?? 0),
-      razorpayOrderId: String(row[13] ?? ""),
-      razorpayPaymentId: String(row[14] ?? ""),
-      paymentStatus: String(row[15] ?? "")
-    };
-  }
-  return null;
-}
-__name(findAttempt, "findAttempt");
-__name2(findAttempt, "findAttempt");
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
