@@ -13,7 +13,3 @@ export function formatDate(iso: string): string {
     year: "numeric",
   }).format(new Date(iso))
 }
-
-export function orderNumber(id: string): string {
-  return `TGT-${id.slice(-6).toUpperCase()}`
-}

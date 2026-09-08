@@ -1,0 +1,9 @@
+# Static-asset security headers — applied by Cloudflare Pages to every
+# published asset. API responses set their own headers in the functions.
+# A CSP is deliberately absent: the bundle needs inline styles and the
+# Razorpay Checkout script, and a wrong CSP breaks the shop silently —
+# add one deliberately, with the site open, not from an audit.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

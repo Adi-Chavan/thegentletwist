@@ -1,8 +1,18 @@
 import { IMAGES } from "@/lib/images"
+import type { CatalogueProduct, CatalogueVariant, CategoryId, CollectionId } from "@/lib/catalogue"
 
-export type CategoryId = "bouquets" | "stems" | "pots" | "hair" | "custom"
+/**
+ * Types — the shared domain vocabulary.
+ *
+ * The purchasable core (product identity, pricing, stock, variant names and
+ * overrides, active) is the single source in `@/lib/catalogue` — importable
+ * by any runtime, so a future checkout function validates order lines against
+ * the very same numbers the storefront displays. This module extends that
+ * core with the storefront presentation types (photography, copy) and the
+ * shop state types.
+ */
 
-export type CollectionId = "bouquet-collection" | "bloom-collection" | "potted" | "wearable" | "custom"
+export type { CategoryId, CollectionId, DeliveryOption, ProductId } from "@/lib/catalogue"
 
 export type BadgeId = "bestseller" | "new" | "limited"
 
@@ -11,34 +21,17 @@ export type BadgeId = "bestseller" | "new" | "limited"
  * queue. Variants let the same product carry distinct colourways, each with
  * its own photography, price override and stock.
  */
-export interface ProductVariant {
-  /** Stable identity within the product — cart lines key on this. */
-  id: string
-  name: string
-  hex: string
+export interface ProductVariant extends CatalogueVariant {
   /** Photography for this specific variant. */
   image: string
-  /** Overrides product.price when set. */
-  price?: number
-  /** Overrides product.stock when set — variants sell out independently. */
-  stock?: number
 }
 
-export interface Product {
-  id: string
-  slug: string
-  name: string
-  category: CategoryId
-  collection: CollectionId
-  price: number
+export interface Product extends CatalogueProduct {
   compareAt?: number
   badge?: BadgeId
   rating: number
   reviews: number
-  /** Default queue depth; variants may override with their own stock. */
-  stock: number
   madeToOrder?: boolean
-  variants: ProductVariant[]
   tagline: string
   description: string
   details: string[]
@@ -46,8 +39,9 @@ export interface Product {
   care: string[]
   images: string[]
   featured?: boolean
-  active: boolean
   createdAt: string
+  /** Storefront variants — catalogue variants with resolved photography. */
+  variants: ProductVariant[]
 }
 
 export interface Category {
@@ -66,17 +60,13 @@ export interface Collection {
 }
 
 export interface CartLine {
+  /** Stable line id — one line per product variant. */
   id: string
+  /** Catalogue identity — the product this line buys. */
   productId: string
   /** Which variant of the product this line holds. */
   variantId: string
-  slug: string
-  name: string
-  /** Snapshot of the variant name at add-to-cart time. */
-  variantName: string
-  price: number
   qty: number
-  image: string
 }
 
 export type OrderStatus = "pending" | "processing" | "shipped" | "delivered" | "cancelled"
@@ -189,9 +179,8 @@ export const BADGE_LABELS: Record<BadgeId, string> = {
 
 export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.name])) as Record<CategoryId, string>
 
-export const FREE_SHIPPING_THRESHOLD = 2500
-export const EXPRESS_SHIPPING = 199
-export const PROMO_CODES: Record<string, number> = { GENTLE10: 0.1 }
+/* Shipping + promo rules — the single source lives in `@/lib/catalogue`. */
+export { EXPRESS_SHIPPING, FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING, PROMO_CODES } from "@/lib/catalogue"
 
 /* ------------------------------------------------------------------ */
 /* Variant resolution — single source of truth for per-variant         */

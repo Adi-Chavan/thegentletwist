@@ -1,7 +1,8 @@
 import * as React from "react"
 import { PRODUCTS } from "@/lib/data"
-import { EXPRESS_SHIPPING, FREE_SHIPPING_THRESHOLD, PROMO_CODES, findVariant, variantImage, variantPrice, variantStock } from "@/lib/types"
-import type { CartLine, Order, Product } from "@/lib/types"
+import { PROMO_CODES, discountFor, shippingFor } from "@/lib/catalogue"
+import { findVariant, variantImage, variantPrice, variantStock } from "@/lib/types"
+import type { CartLine, Product, ProductVariant } from "@/lib/types"
 
 /**
  * Store — the single source of truth for shop data.
@@ -9,13 +10,27 @@ import type { CartLine, Order, Product } from "@/lib/types"
  * Products are static catalogue data (PRODUCTS) — never persisted, so image
  * URLs always match the current build. Only mutable user state (cart,
  * wishlist) persists to localStorage, best-effort.
+ *
+ * Cart lines are identity only — product id, variant id and quantity. Prices,
+ * names and photography always resolve from the catalogue (`resolveLine`), so
+ * a persisted line can never carry a client-provided price into the totals;
+ * the checkout function derives the authoritative ones from the same catalogue.
  */
 
-const STORAGE_KEY = "tgt-store-v4"
+const STORAGE_KEY = "tgt-store-v5"
 
 interface PersistedState {
   cart: CartLine[]
   wishlist: string[]
+  /** The applied promo code, normalized — only known codes persist. */
+  promo?: string
+}
+
+/** Re-resolves a persisted line into its stored shape — dropping lines the
+    catalogue no longer lists (unknown product or variant) or has stocked out. */
+function normalizeLine(line: CartLine): CartLine[] {
+  if (!resolveLine(line)) return []
+  return [{ id: line.id, productId: line.productId, variantId: line.variantId, qty: line.qty }]
 }
 
 function loadState(): PersistedState {
@@ -23,9 +38,17 @@ function loadState(): PersistedState {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>
+      const promo =
+        typeof parsed.promo === "string" && PROMO_CODES[parsed.promo.toUpperCase()] !== undefined
+          ? parsed.promo.toUpperCase()
+          : undefined
       return {
-        cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+        /* Resolve each persisted line against the catalogue on load — a line
+           the catalogue no longer lists or stocks is dropped, so the cart and
+           the checkout function always agree on what is purchasable. */
+        cart: Array.isArray(parsed.cart) ? parsed.cart.flatMap(normalizeLine) : [],
         wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
+        promo,
       }
     }
   } catch {
@@ -34,23 +57,46 @@ function loadState(): PersistedState {
   return { cart: [], wishlist: [] }
 }
 
-export interface CheckoutDetails {
+/** A cart line resolved against the catalogue — everything the cart UI
+    renders, derived from catalogue data rather than the persisted line. */
+export interface CartLineView {
+  line: CartLine
+  product: Product
+  variant: ProductVariant
+  slug: string
   name: string
-  email: string
-  phone: string
-  address: string
-  city: string
-  state: string
-  pincode: string
-  delivery: "standard" | "express"
-  payment: "upi" | "card"
-  promo?: string
+  variantName: string
+  image: string
+  /** Unit price resolved from the catalogue — never from the line itself. */
+  unitPrice: number
+}
+
+/** Resolves a cart line against the catalogue — unit price, names and
+    photography come from catalogue data, never from the line itself. Returns
+    undefined when the line does not resolve (unknown product or variant),
+    which marks it unpurchasable. */
+export function resolveLine(line: CartLine): CartLineView | undefined {
+  const product = PRODUCTS.find((p) => p.id === line.productId)
+  const variant = product ? findVariant(product, line.variantId) : undefined
+  if (!product || !variant) return undefined
+  return {
+    line,
+    product,
+    variant,
+    slug: product.slug,
+    name: product.name,
+    variantName: variant.name,
+    image: variantImage(product, line.variantId),
+    unitPrice: variantPrice(product, line.variantId),
+  }
 }
 
 interface StoreContextValue {
   products: Product[]
   cart: CartLine[]
   wishlist: string[]
+  /** The applied promo code, if any — shared by the cart and checkout. */
+  promo: string | undefined
   cartCount: number
   cartSubtotal: number
   cartOpen: boolean
@@ -59,8 +105,10 @@ interface StoreContextValue {
   updateQty: (lineId: string, qty: number) => void
   removeLine: (lineId: string) => void
   clearCart: () => void
+  /** Applies a promo code (normalized); reports whether it was valid. */
+  applyPromo: (code: string) => boolean
+  removePromo: () => void
   toggleWishlist: (productId: string) => void
-  placeOrder: (details: CheckoutDetails) => Order
   getProduct: (slug: string) => Product | undefined
 }
 
@@ -82,7 +130,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [persisted])
 
-  const { cart, wishlist } = persisted
+  const { cart, wishlist, promo } = persisted
 
   /** Adds a variant to the cart (merging lines, capped at variant stock).
       Opening the cart drawer is the caller's decision — the PDP plays its
@@ -100,20 +148,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...s,
         cart: existing
           ? s.cart.map((l) => (l.id === id ? { ...l, qty: nextQty } : l))
-          : [
-              ...s.cart,
-              {
-                id,
-                productId: product.id,
-                variantId,
-                slug: product.slug,
-                name: product.name,
-                variantName: variant.name,
-                price: variantPrice(product, variantId),
-                qty: nextQty,
-                image: variantImage(product, variantId),
-              } satisfies CartLine,
-            ],
+          : [...s.cart, { id, productId: product.id, variantId, qty: nextQty } satisfies CartLine],
       }
     })
   }, [])
@@ -140,7 +175,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const clearCart = React.useCallback(() => {
-    setPersisted((s) => ({ ...s, cart: [] }))
+    setPersisted((s) => ({ ...s, cart: [], promo: undefined }))
+  }, [])
+
+  /** Applies a promo code — normalized and validated against the catalogue's
+      known codes; reports validity so the cart UI can message the customer. */
+  const applyPromo = React.useCallback((code: string): boolean => {
+    const normalized = code.trim().toUpperCase()
+    if (PROMO_CODES[normalized] === undefined) return false
+    setPersisted((s) => ({ ...s, promo: normalized }))
+    return true
+  }, [])
+
+  const removePromo = React.useCallback(() => {
+    setPersisted((s) => ({ ...s, promo: undefined }))
   }, [])
 
   const toggleWishlist = React.useCallback((productId: string) => {
@@ -152,56 +200,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }))
   }, [])
 
-  /** Places the order, clears the cart, and reserves the pieces from stock.
-      Totals are derived here so the checkout UI and the order record always
-      agree. The returned order backs the confirmation screen. */
-  const placeOrder = React.useCallback(
-    (details: CheckoutDetails): Order => {
-      const subtotal = cart.reduce((sum, l) => sum + l.price * l.qty, 0)
-      const shipping = shippingFor(subtotal, details.delivery)
-      const discount = discountFor(subtotal, details.promo)
-      const order: Order = {
-        id: `o${Date.now().toString(36)}`,
-        createdAt: new Date().toISOString(),
-        status: "pending",
-        customer: {
-          name: details.name,
-          email: details.email,
-          phone: details.phone,
-          address: details.address,
-          city: details.city,
-          state: details.state,
-          pincode: details.pincode,
-        },
-        items: cart,
-        subtotal,
-        shipping,
-        discount,
-        total: Math.max(0, subtotal + shipping - discount),
-        delivery: details.delivery,
-        payment: details.payment,
-      }
-      setPersisted((s) => ({
-        ...s,
-        cart: [],
-      }))
-      return order
-    },
-    [cart]
-  )
-
   const getProduct = React.useCallback(
     (slug: string) => PRODUCTS.find((p) => p.slug === slug && p.active),
     []
   )
 
   const cartCount = cart.reduce((sum, l) => sum + l.qty, 0)
-  const cartSubtotal = cart.reduce((sum, l) => sum + l.price * l.qty, 0)
+  const cartSubtotal = cart.reduce((sum, line) => {
+    const view = resolveLine(line)
+    return view ? sum + view.unitPrice * line.qty : sum
+  }, 0)
 
   const value: StoreContextValue = {
     products: PRODUCTS,
     cart,
     wishlist,
+    promo,
     cartCount,
     cartSubtotal,
     cartOpen,
@@ -210,8 +224,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updateQty,
     removeLine,
     clearCart,
+    applyPromo,
+    removePromo,
     toggleWishlist,
-    placeOrder,
     getProduct,
   }
 
@@ -224,13 +239,7 @@ export function useStore(): StoreContextValue {
   return ctx
 }
 
-export function shippingFor(subtotal: number, delivery: "standard" | "express"): number {
-  if (delivery === "express") return EXPRESS_SHIPPING
-  return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 99
-}
-
-export function discountFor(subtotal: number, promo: string | undefined): number {
-  if (!promo) return 0
-  const rate = PROMO_CODES[promo.toUpperCase()]
-  return rate ? Math.round(subtotal * rate) : 0
-}
+/* Shipping + promo pricing rules — the single source lives in
+   `@/lib/catalogue`; the cart UI derives its displayed totals from the very
+   same rules the checkout function will. */
+export { discountFor, shippingFor }

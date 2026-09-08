@@ -1,5 +1,5 @@
 import { Link, navigate } from "@/lib/router"
-import { useStore } from "@/lib/store"
+import { useStore, resolveLine } from "@/lib/store"
 import { formatINR } from "@/lib/format"
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/types"
 import { ShoppingBag } from "lucide-react"
@@ -13,17 +13,11 @@ import { ProductImage } from "@/components/shop/ProductImage"
  * Single source of truth: open state lives in the store (`cartOpen`), line
  * data in the persisted cart, so the navbar count, PDP and this drawer can
  * never drift. Slide/fade, Escape and click-outside dismissal come from the
- * shared Sheet primitive; the checkout CTA hands off to the CartPage flow.
+ * shared Sheet primitive; the checkout CTA hands the cart to the checkout
+ * page, which collects the customer's details.
  */
 export function CartDrawer() {
-  const { products, cart, cartOpen, setCartOpen, updateQty, removeLine, cartCount, cartSubtotal } =
-    useStore()
-
-  /* Resolve the variant photo from the live catalogue — a persisted line's
-     hashed URL may predate the current build. */
-  const imageFor = (productId: string, variantId: string, fallback: string) =>
-    products.find((p) => p.id === productId)?.variants.find((v) => v.id === variantId)?.image ??
-    fallback
+  const { cart, cartOpen, setCartOpen, updateQty, removeLine, cartCount, cartSubtotal } = useStore()
 
   const goTo = (to: string) => {
     setCartOpen(false)
@@ -60,70 +54,76 @@ export function CartDrawer() {
         ) : (
           <>
             <ul className="min-h-0 flex-1 divide-y divide-border/70 overflow-y-auto px-4">
-              {cart.map((line) => (
-                <li key={line.id} className="flex gap-4 py-4">
-                  <Link
-                    to={`/piece/${line.slug}`}
-                    onClick={() => setCartOpen(false)}
-                    className="w-20 shrink-0 overflow-hidden border border-border/70"
-                  >
-                    <ProductImage
-                      image={imageFor(line.productId, line.variantId, line.image)}
-                      alt={`${line.name} · ${line.variantName}`}
-                      className="aspect-square"
-                    />
-                  </Link>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <Link
-                          to={`/piece/${line.slug}`}
-                          onClick={() => setCartOpen(false)}
-                          className="block truncate text-[0.875rem] font-semibold leading-snug"
-                        >
-                          {line.name}
-                        </Link>
-                        {line.variantName && (
-                          <p className="mt-0.5 truncate text-[0.75rem] text-muted-foreground">
-                            {line.variantName}
-                          </p>
-                        )}
+              {cart.map((line) => {
+                const view = resolveLine(line)
+                if (!view) return null
+                return (
+                  <li key={view.line.id} className="flex gap-4 py-4">
+                    <Link
+                      to={`/piece/${view.slug}`}
+                      onClick={() => setCartOpen(false)}
+                      className="w-20 shrink-0 overflow-hidden border border-border/70"
+                    >
+                      {/* Photography and prices resolve from the live
+                          catalogue — the persisted line carries identity only. */}
+                      <ProductImage
+                        image={view.image}
+                        alt={`${view.name} · ${view.variantName}`}
+                        className="aspect-square"
+                      />
+                    </Link>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/piece/${view.slug}`}
+                            onClick={() => setCartOpen(false)}
+                            className="block truncate text-[0.875rem] font-semibold leading-snug"
+                          >
+                            {view.name}
+                          </Link>
+                          {view.variantName && (
+                            <p className="mt-0.5 truncate text-[0.75rem] text-muted-foreground">
+                              {view.variantName}
+                            </p>
+                          )}
+                        </div>
+                        <p className="shrink-0 text-[0.875rem] font-medium">
+                          {formatINR(view.unitPrice * view.line.qty)}
+                        </p>
                       </div>
-                      <p className="shrink-0 text-[0.875rem] font-medium">
-                        {formatINR(line.price * line.qty)}
-                      </p>
-                    </div>
 
-                    <div className="mt-auto flex items-center gap-3 pt-2.5">
-                      <div className="inline-flex items-center border border-border">
+                      <div className="mt-auto flex items-center gap-3 pt-2.5">
+                        <div className="inline-flex items-center border border-border">
+                          <button
+                            onClick={() => updateQty(view.line.id, view.line.qty - 1)}
+                            aria-label={`Decrease quantity of ${view.name}`}
+                            className="px-2.5 py-1 text-[0.875rem] text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-6 text-center text-[0.8125rem] tabular-nums">
+                            {view.line.qty}
+                          </span>
+                          <button
+                            onClick={() => updateQty(view.line.id, view.line.qty + 1)}
+                            aria-label={`Increase quantity of ${view.name}`}
+                            className="px-2.5 py-1 text-[0.875rem] text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            +
+                          </button>
+                        </div>
                         <button
-                          onClick={() => updateQty(line.id, line.qty - 1)}
-                          aria-label={`Decrease quantity of ${line.name}`}
-                          className="px-2.5 py-1 text-[0.875rem] text-muted-foreground transition-colors hover:text-foreground"
+                          onClick={() => removeLine(view.line.id)}
+                          className="text-[0.75rem] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                         >
-                          −
-                        </button>
-                        <span className="min-w-6 text-center text-[0.8125rem] tabular-nums">
-                          {line.qty}
-                        </span>
-                        <button
-                          onClick={() => updateQty(line.id, line.qty + 1)}
-                          aria-label={`Increase quantity of ${line.name}`}
-                          className="px-2.5 py-1 text-[0.875rem] text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          +
+                          Remove
                         </button>
                       </div>
-                      <button
-                        onClick={() => removeLine(line.id)}
-                        className="text-[0.75rem] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                      >
-                        Remove
-                      </button>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                )
+              })}
             </ul>
 
             <div className="border-t border-border/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -138,7 +138,7 @@ export function CartDrawer() {
                   ? "Free standard shipping unlocked."
                   : `${formatINR(FREE_SHIPPING_THRESHOLD - cartSubtotal)} away from free standard shipping.`}
               </p>
-              <Button size="lg" className="mt-4 w-full" onClick={() => goTo("/cart")}>
+              <Button size="lg" className="mt-4 w-full" onClick={() => goTo("/checkout")}>
                 Checkout
               </Button>
               <button

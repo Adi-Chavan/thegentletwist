@@ -1,20 +1,47 @@
-import type { Product, Testimonial } from "@/lib/types"
 import { IMAGES } from "@/lib/images"
+import { CATALOGUE } from "@/lib/catalogue"
+import type { ProductId } from "@/lib/catalogue"
+import type { BadgeId, Product, Testimonial } from "@/lib/types"
 
-export const PRODUCTS: Product[] = [
-  {
-    id: "p01",
-    slug: "single-sunflower-bouquet",
-    name: "Single Sunflower Bouquet",
-    category: "bouquets",
-    collection: "bouquet-collection",
-    price: 300,
+/**
+ * Data — the authored storefront catalogue.
+ *
+ * The purchasable core (product identity, pricing, stock, variant names and
+ * overrides, active) is the single source in `@/lib/catalogue` — one
+ * catalogue, importable by both the browser bundle (which assembles the full
+ * products from it here) and a future server-side checkout function. This
+ * module authors the presentation: copy, rating context and photography,
+ * keyed by product id and resolved against the catalogue at assembly —
+ * keeping every piece of product data in exactly one place.
+ */
+
+export interface ProductContent {
+  compareAt?: number
+  badge?: BadgeId
+  rating: number
+  reviews: number
+  madeToOrder?: boolean
+  featured?: boolean
+  createdAt: string
+  tagline: string
+  description: string
+  details: string[]
+  materials: string
+  care: string[]
+  /** Product photography; the first frame is the card/PDP default. */
+  images: string[]
+  /** Photography per variant id — resolved into each variant at assembly. */
+  variantImages: Record<string, string>
+}
+
+const CONTENT: Record<ProductId, ProductContent> = {
+  p01: {
     badge: "bestseller",
     rating: 4.9,
     reviews: 184,
-    stock: 12,
     madeToOrder: true,
-    variants: [{ id: "sunflower-gold", name: "Sunflower Gold", hex: "#d9a441", image: IMAGES.bouquetSunflowerSingle }],
+    featured: true,
+    createdAt: "2026-03-14",
     tagline: "One sunflower, given properly.",
     description:
       "A single sunflower head, shaped petal by petal from chenille stems and set on a wrapped stem with leaves — gathered with fillers and greens into a small, considered bouquet. It arrives ready to gift, ribbon tied.",
@@ -26,25 +53,15 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape and cotton ribbon.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.bouquetSunflowerSingle, IMAGES.bouquetSunflowerSingleAlt],
-    featured: true,
-    active: true,
-    createdAt: "2026-03-14",
+    variantImages: { "sunflower-gold": IMAGES.bouquetSunflowerSingle },
   },
-  {
-    id: "p02",
-    slug: "double-sunflower-bouquet",
-    name: "Double Sunflower Bouquet",
-    category: "bouquets",
-    collection: "bouquet-collection",
-    price: 549,
+  p02: {
     badge: "bestseller",
     rating: 4.9,
     reviews: 142,
-    stock: 9,
     madeToOrder: true,
-    variants: [
-      { id: "sunflower-gold", name: "Sunflower Gold", hex: "#d9a441", image: IMAGES.bouquetSunflowerDouble },
-    ],
+    featured: true,
+    createdAt: "2026-02-20",
     tagline: "Two suns, gathered into one armful.",
     description:
       "Two full sunflower heads, each petal shaped and set by hand, arranged with leaves and fillers into a generous hand-tied bouquet. A statement piece for desks, entryways and people who are hard to buy for.",
@@ -56,24 +73,13 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape and cotton ribbon.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.bouquetSunflowerDouble],
-    featured: true,
-    active: true,
-    createdAt: "2026-02-20",
+    variantImages: { "sunflower-gold": IMAGES.bouquetSunflowerDouble },
   },
-  {
-    id: "p03",
-    slug: "rose-bouquet",
-    name: "Rose Bouquet",
-    category: "bouquets",
-    collection: "bouquet-collection",
-    price: 249,
+  p03: {
     rating: 4.8,
     reviews: 117,
-    stock: 10,
     madeToOrder: true,
-    variants: [
-      { id: "deep-crimson", name: "Deep Crimson", hex: "#a63d40", image: IMAGES.bouquetRose },
-    ],
+    createdAt: "2026-04-02",
     tagline: "A dozen quiet roses. None of them wilt.",
     description:
       "Roses formed a swirl at a time, each bloom coaxed into shape before the next begins, then gathered with greens into a classic round bouquet. Choose the tone; we shape the rest.",
@@ -85,24 +91,14 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape and cotton ribbon.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.bouquetRose],
-    active: true,
-    createdAt: "2026-04-02",
+    variantImages: { "deep-crimson": IMAGES.bouquetRose },
   },
-  {
-    id: "p04",
-    slug: "lily-bouquet",
-    name: "Lily Bouquet",
-    category: "bouquets",
-    collection: "bouquet-collection",
-    price: 349,
+  p04: {
     badge: "new",
     rating: 4.8,
     reviews: 63,
-    stock: 8,
     madeToOrder: true,
-    variants: [
-      { id: "cloud-ivory", name: "Cloud Ivory", hex: "#f2ead9", image: IMAGES.bouquetLili },
-    ],
+    createdAt: "2026-05-18",
     tagline: "Lilies with their sepals still curled.",
     description:
       "Trumpet lilies with curled sepals and long stamens, shaped petal by petal and gathered into an airy, vertical bouquet. Made in the palette of your room — blues, lilacs, maroons or ivory.",
@@ -114,28 +110,15 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape and cotton ribbon.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.bouquetLili],
-    active: true,
-    createdAt: "2026-05-18",
+    variantImages: { "cloud-ivory": IMAGES.bouquetLili },
   },
-  {
-    id: "p05",
-    slug: "hand-tied-tulip-bundle",
-    name: "Hand-Tied Tulip Bundle",
-    category: "stems",
-    collection: "bloom-collection",
-    price: 80,
+  p05: {
     badge: "new",
     rating: 4.9,
     reviews: 96,
-    stock: 14,
     madeToOrder: true,
-    variants: [
-      { id: "powder-blue", name: "Powder Blue", hex: "#a9c0d6", image: IMAGES.tulips },
-      { id: "lilac", name: "Lilac", hex: "#b7a6d6", image: IMAGES.tulips },
-      { id: "rose-blush", name: "Rose Blush", hex: "#d98a8f", image: IMAGES.tulips },
-      { id: "butter-yellow", name: "Butter Yellow", hex: "#e9d18a", image: IMAGES.tulips },
-      { id: "cloud-ivory", name: "Cloud Ivory", hex: "#f2ead9", image: IMAGES.tulips },
-    ],
+    featured: true,
+    createdAt: "2026-01-28",
     tagline: "A painter's palette of tulips, shaped by hand.",
     description:
       "A loose bundle of tulips — each cup shaped from a single stem, each petal pinched by hand — gathered in mixed pastels: blues, lilacs, pinks, creams and yellows. The bundle that started half the studio's commissions.",
@@ -147,23 +130,18 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.tulips],
-    featured: true,
-    active: true,
-    createdAt: "2026-01-28",
+    variantImages: {
+      "powder-blue": IMAGES.tulips,
+      lilac: IMAGES.tulips,
+      "rose-blush": IMAGES.tulips,
+      "butter-yellow": IMAGES.tulips,
+      "cloud-ivory": IMAGES.tulips,
+    },
   },
-  {
-    id: "p06",
-    slug: "hibiscus-trio",
-    name: "Hibiscus Trio",
-    category: "stems",
-    collection: "bloom-collection",
-    price: 80,
+  p06: {
     rating: 4.8,
     reviews: 74,
-    stock: 16,
-    variants: [
-      { id: "deep-crimson", name: "Deep Crimson", hex: "#a63d40", image: IMAGES.hibiscus },
-    ],
+    createdAt: "2026-03-30",
     tagline: "Three hibiscus, resting in a woven basket.",
     description:
       "Three full hibiscus blooms with notched petals and long tipped stamens, shaped one at a time and set in a small woven basket with hand-cut leaves. A window-sill piece that never needs watering.",
@@ -175,25 +153,12 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, set in a woven basket.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.hibiscus],
-    active: true,
-    createdAt: "2026-03-30",
+    variantImages: { "deep-crimson": IMAGES.hibiscus },
   },
-  {
-    id: "p07",
-    slug: "mixed-lily-stems",
-    name: "Mixed Lily Stems",
-    category: "stems",
-    collection: "bloom-collection",
-    price: 120,
+  p07: {
     rating: 4.7,
     reviews: 52,
-    stock: 12,
-    variants: [
-      { id: "powder-blue", name: "Powder Blue", hex: "#a9c0d6", image: IMAGES.lilies },
-      { id: "rose-blush", name: "Rose Blush", hex: "#d98a8f", image: IMAGES.lilies },
-      { id: "deep-maroon", name: "Deep Maroon", hex: "#7c2d3a", image: IMAGES.lilies },
-      { id: "cloud-ivory", name: "Cloud Ivory", hex: "#f2ead9", image: IMAGES.lilies },
-    ],
+    createdAt: "2026-05-02",
     tagline: "Four lily stems for your own vase.",
     description:
       "Individual lily stems — trumpet petals, curled sepals, long stamens — shaped by hand and finished with wrapped stems, ready to stand in a vase of your own or tuck into a bouquet.",
@@ -205,24 +170,19 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.lilies],
-    active: true,
-    createdAt: "2026-05-02",
+    variantImages: {
+      "powder-blue": IMAGES.lilies,
+      "rose-blush": IMAGES.lilies,
+      "deep-maroon": IMAGES.lilies,
+      "cloud-ivory": IMAGES.lilies,
+    },
   },
-  {
-    id: "p08",
-    slug: "potted-bloom-no-1",
-    name: "Potted Bloom No. I",
-    category: "pots",
-    collection: "potted",
-    price: 200,
+  p08: {
     rating: 4.8,
     reviews: 68,
-    stock: 11,
     madeToOrder: true,
-    variants: [
-      { id: "sunflower-gold", name: "Sunflower Gold", hex: "#d9a441", image: IMAGES.potOne },
-      { id: "powder-blue", name: "Powder Blue", hex: "#a9c0d6", image: IMAGES.potOneAlt },
-    ],
+    featured: true,
+    createdAt: "2026-04-11",
     tagline: "A small garden that never needs watering.",
     description:
       "A cluster of hand-shaped blooms set into a pot with mossy greens — a permanent little garden for desks, sills and shelves. Each pot is arranged to be viewed from every side.",
@@ -234,26 +194,17 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, arranged in a finished pot.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.potOne, IMAGES.potOneAlt],
-    featured: true,
-    active: true,
-    createdAt: "2026-04-11",
+    variantImages: {
+      "sunflower-gold": IMAGES.potOne,
+      "powder-blue": IMAGES.potOneAlt,
+    },
   },
-  {
-    id: "p09",
-    slug: "potted-bloom-no-2",
-    name: "Potted Bloom No. II",
-    category: "pots",
-    collection: "potted",
-    price: 229,
+  p09: {
     badge: "new",
     rating: 4.7,
     reviews: 41,
-    stock: 9,
     madeToOrder: true,
-    variants: [
-      { id: "rose-blush", name: "Rose Blush", hex: "#d98a8f", image: IMAGES.potTwo },
-      { id: "butter-yellow", name: "Butter Yellow", hex: "#e9d18a", image: IMAGES.potTwoAlt },
-    ],
+    createdAt: "2026-05-25",
     tagline: "The desk companion, in bloom all year.",
     description:
       "A second arrangement in the pot series — softer tones, fuller greens — built to sit beside a keyboard or a bedside lamp and quietly out-bloom everything near it.",
@@ -265,26 +216,15 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, arranged in a finished pot.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.potTwo, IMAGES.potTwoAlt],
-    active: true,
-    createdAt: "2026-05-25",
+    variantImages: {
+      "rose-blush": IMAGES.potTwo,
+      "butter-yellow": IMAGES.potTwoAlt,
+    },
   },
-  {
-    id: "p10",
-    slug: "the-bloom-bun",
-    name: "The Bloom Bun",
-    category: "hair",
-    collection: "wearable",
-    price: 100,
+  p10: {
     rating: 4.8,
     reviews: 87,
-    stock: 15,
-    variants: [
-      /* Three distinct buns — pink/gold, blue/white and yellow/maroon —
-         each photographed and queued separately. */
-      { id: "rose-blush", name: "Rose Blush", hex: "#d98a8f", image: IMAGES.hairBun, stock: 5 },
-      { id: "powder-blue", name: "Powder Blue", hex: "#4a6da7", image: IMAGES.hairBunAlt, stock: 4 },
-      { id: "sunflower-gold", name: "Sunflower Gold", hex: "#d9a441", image: IMAGES.hairBunTwo, stock: 6 },
-    ],
+    createdAt: "2026-02-08",
     tagline: "Floral art, worn.",
     description:
       "A set of small hand-shaped blooms on gentle grips, made to gather into a bun or braid. Light enough to forget, vivid enough to be the compliment you hear all evening.",
@@ -296,24 +236,18 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished on gentle hair grips.",
     care: ["Keep dry", "Store flat in the pouch provided", "Reshape petals softly if bent"],
     images: [IMAGES.hairBun, IMAGES.hairBunAlt, IMAGES.hairBunTwo],
-    active: true,
-    createdAt: "2026-02-08",
+    variantImages: {
+      "rose-blush": IMAGES.hairBun,
+      "powder-blue": IMAGES.hairBunAlt,
+      "sunflower-gold": IMAGES.hairBunTwo,
+    },
   },
-  {
-    id: "p11",
-    slug: "the-custom-bouquet",
-    name: "The Custom Bouquet",
-    category: "custom",
-    collection: "custom",
-    price: 499,
+  p11: {
     badge: "limited",
     rating: 5.0,
     reviews: 28,
-    stock: 5,
     madeToOrder: true,
-    variants: [
-      { id: "made-to-your-theme", name: "Made to your theme", hex: "#57534a", image: IMAGES.bouquetSpiderman },
-    ],
+    createdAt: "2026-05-30",
     tagline: "Themed, personal, and made only once.",
     description:
       "A bouquet imagined with you — themed to a character, a team, a story or a palette — then shaped stem by stem until it exists exactly once. Bring the brief; the studio brings the patience. Commissions open at the start of each season, and the queue is deliberately small.",
@@ -325,10 +259,27 @@ export const PRODUCTS: Product[] = [
     materials: "Chenille stems (pipe cleaners) shaped over wire cores, finished with floral tape and ribbon.",
     care: ["Dust gently with a soft, dry brush", "Keep away from water and direct sun", "Reshape petals softly if bent"],
     images: [IMAGES.bouquetSpiderman],
-    active: true,
-    createdAt: "2026-05-30",
+    variantImages: { "made-to-your-theme": IMAGES.bouquetSpiderman },
   },
-]
+}
+
+export const PRODUCTS: Product[] = CATALOGUE.map((core) => {
+  const content = CONTENT[core.id]
+  if (!content) {
+    throw new Error(`No content authored for catalogue product ${core.id}`)
+  }
+  return {
+    ...core,
+    ...content,
+    variants: core.variants.map((variant) => {
+      const image = content.variantImages[variant.id]
+      if (!image) {
+        throw new Error(`No image authored for variant ${core.id}/${variant.id}`)
+      }
+      return { ...variant, image }
+    }),
+  }
+})
 
 export const TESTIMONIALS: Testimonial[] = [
   {

@@ -1,0 +1,22 @@
+# Razorpay test keys for local checkout (`npx wrangler pages dev`).
+# Copy this file to `.dev.vars` — it is git-ignored; never commit real keys.
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+
+# Razorpay webhook secret — from the dashboard webhook's settings. The
+# webhook endpoint (functions/api/webhooks/razorpay.ts) fails closed without
+# it: deliveries are rejected 503 and the ledger is never touched.
+RAZORPAY_WEBHOOK_SECRET=
+
+# The studio's order ledger — a service account scoped to one spreadsheet
+# (src/lib/sheets.ts). Leave all four empty to keep the ledger off; setting
+# only some of the first three fails orders loudly, by design.
+GOOGLE_SA_EMAIL=
+GOOGLE_SA_PRIVATE_KEY=
+GOOGLE_SHEETS_ID=
+GOOGLE_SHEETS_TAB=
+
+# Optional — extra hosts the checkout may be posted from, comma-separated
+# (e.g. "thegentletwist.com,www.thegentletwist.com"). Same-origin posts are
+# always allowed without it.
+ALLOWED_ORIGINS=

@@ -25,3 +25,6 @@ src/assets/botanical/gen
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare Pages local secrets (never commit real keys)
+.dev.vars
