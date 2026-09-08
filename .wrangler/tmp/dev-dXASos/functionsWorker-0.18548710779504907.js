@@ -53,10 +53,22 @@ async function callScript(config, action, fields) {
     body: JSON.stringify({ secret: config.scriptSecret, action, ...fields }),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
-  if (!res.ok) throw new Error(`apps script responded ${res.status}`);
-  const done = await res.json();
-  if (done.ok !== true) throw new Error(`apps script rejected ${action}: ${String(done.error ?? "unknown")}`);
-  return done.result;
+  if (res.ok) {
+    const text = await res.text();
+    try {
+      const done = JSON.parse(text);
+      if (done.ok !== true) {
+        throw new Error(`apps script rejected ${action}: ${String(done.error ?? "unknown")}`);
+      }
+      return done.result;
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new Error(`apps script returned a non-JSON response (${text.length} chars)`);
+      }
+      throw error;
+    }
+  }
+  throw new Error(`apps script ${action} responded ${res.status}`);
 }
 __name(callScript, "callScript");
 __name2(callScript, "callScript");
@@ -176,7 +188,7 @@ async function onRequestPost({ request, env }) {
   try {
     sheetsConfig = readSheetsConfig(env);
   } catch {
-    console.error(`[webhook] google sheets config is incomplete (${eventId})`);
+    console.error(`[webhook] google apps script config is incomplete (${eventId})`);
     return fail("Order ledger is misconfigured.", 503);
   }
   if (!sheetsConfig) {
@@ -195,8 +207,12 @@ async function onRequestPost({ request, env }) {
       );
     }
     return json({ ok: true, result });
-  } catch {
-    console.error(`[webhook] ledger update failed \u2014 responding 502 for retry (${eventId})`);
+  } catch (error) {
+    console.error(
+      `[webhook] ledger update failed:`,
+      error instanceof Error ? error.message : error,
+      `\u2014 responding 502 for retry (${eventId})`
+    );
     return fail("The order ledger didn't respond \u2014 please retry.", 502);
   }
 }
@@ -611,8 +627,11 @@ async function onRequestPost2({ request, env }) {
   try {
     sheetsConfig = readSheetsConfig(env);
   } catch {
-    console.error("[checkout] google sheets config is incomplete \u2014 responding 502");
+    console.error("[checkout] google apps script config is incomplete \u2014 responding 502");
     return fail2("The studio couldn't record this order \u2014 please try again in a moment.", 502);
+  }
+  if (sheetsConfig === null) {
+    console.log("[checkout] ledger off \u2014 order not recorded to the sheet");
   }
   if (sheetsConfig !== null && attemptId !== "") {
     try {
@@ -638,8 +657,12 @@ async function onRequestPost2({ request, env }) {
           409
         );
       }
-    } catch {
-      console.error("[checkout] ledger dedupe read failed \u2014 responding 502");
+    } catch (error) {
+      console.error(
+        "[checkout] ledger dedupe read failed:",
+        error instanceof Error ? error.message : error,
+        "\u2014 responding 502"
+      );
       return fail2("The studio couldn't record this order \u2014 please try again in a moment.", 502);
     }
   }
@@ -701,8 +724,12 @@ async function onRequestPost2({ request, env }) {
   if (sheetsConfig) {
     try {
       await writeOrderRow(sheetsConfig, orderRow(order, customer, razorpay, attemptId));
-    } catch {
-      console.error("[checkout] google sheets write failed \u2014 responding 502");
+    } catch (error) {
+      console.error(
+        "[checkout] ledger append failed:",
+        error instanceof Error ? error.message : error,
+        "\u2014 responding 502"
+      );
       return fail2("The studio couldn't record this order \u2014 please try again in a moment.", 502);
     }
   }

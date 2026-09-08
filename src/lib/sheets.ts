@@ -150,10 +150,24 @@ async function callScript<T>(
     body: JSON.stringify({ secret: config.scriptSecret, action, ...fields }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
-  if (!res.ok) throw new Error(`apps script responded ${res.status}`)
-  const done = (await res.json()) as { ok?: unknown; error?: unknown; result?: unknown }
-  if (done.ok !== true) throw new Error(`apps script rejected ${action}: ${String(done.error ?? "unknown")}`)
-  return done.result as T
+  if (res.ok) {
+    /* Apps Script answers JSON for handled requests; an HTML page here
+       means the Web App is misdeployed (wrong URL or access setting). */
+    const text = await res.text()
+    try {
+      const done = JSON.parse(text) as { ok?: unknown; error?: unknown; result?: unknown }
+      if (done.ok !== true) {
+        throw new Error(`apps script rejected ${action}: ${String(done.error ?? "unknown")}`)
+      }
+      return done.result as T
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new Error(`apps script returned a non-JSON response (${text.length} chars)`)
+      }
+      throw error
+    }
+  }
+  throw new Error(`apps script ${action} responded ${res.status}`)
 }
 
 /** Writes one order row — the script creates the header row and the two

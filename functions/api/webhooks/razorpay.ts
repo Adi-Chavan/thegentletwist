@@ -146,7 +146,7 @@ export async function onRequestPost({ request, env }: FunctionContext): Promise<
   try {
     sheetsConfig = readSheetsConfig(env)
   } catch {
-    console.error(`[webhook] google sheets config is incomplete (${eventId})`)
+    console.error(`[webhook] google apps script config is incomplete (${eventId})`)
     return fail("Order ledger is misconfigured.", 503)
   }
   if (!sheetsConfig) {
@@ -170,9 +170,15 @@ export async function onRequestPost({ request, env }: FunctionContext): Promise<
       )
     }
     return json({ ok: true, result })
-  } catch {
-    /* Transient (auth, network, sheets 5xx) — 502 makes Razorpay retry. */
-    console.error(`[webhook] ledger update failed — responding 502 for retry (${eventId})`)
+  } catch (error) {
+    /* Transient (auth, network, apps script 5xx) — 502 makes Razorpay retry.
+       The Apps Script's error text is its own non-secret validation message
+       (never the secret or the request body). */
+    console.error(
+      `[webhook] ledger update failed:`,
+      error instanceof Error ? error.message : error,
+      `— responding 502 for retry (${eventId})`,
+    )
     return fail("The order ledger didn't respond — please retry.", 502)
   }
 }

@@ -296,8 +296,13 @@ export async function onRequestPost({ request, env }: FunctionContext): Promise<
   try {
     sheetsConfig = readSheetsConfig(env)
   } catch {
-    console.error("[checkout] google sheets config is incomplete — responding 502")
+    console.error("[checkout] google apps script config is incomplete — responding 502")
     return fail("The studio couldn't record this order — please try again in a moment.", 502)
+  }
+  if (sheetsConfig === null) {
+    /* Visible in the Pages real-time logs — the ledger being off is the
+       one case where an order stands without a sheet row. */
+    console.log("[checkout] ledger off — order not recorded to the sheet")
   }
 
   if (sheetsConfig !== null && attemptId !== "") {
@@ -327,10 +332,16 @@ export async function onRequestPost({ request, env }: FunctionContext): Promise<
           409,
         )
       }
-    } catch {
-      /* The ledger is configured, so an unreachable sheet means the order
-         cannot be recorded — refuse before any payment order is minted. */
-      console.error("[checkout] ledger dedupe read failed — responding 502")
+    } catch (error) {
+      /* The ledger is configured, so an unreachable ledger means the order
+         cannot be recorded — refuse before any payment order is minted.
+         The Apps Script's error text is its own non-secret validation
+         message (never the secret or the request body). */
+      console.error(
+        "[checkout] ledger dedupe read failed:",
+        error instanceof Error ? error.message : error,
+        "— responding 502",
+      )
       return fail("The studio couldn't record this order — please try again in a moment.", 502)
     }
   }
@@ -423,8 +434,12 @@ export async function onRequestPost({ request, env }: FunctionContext): Promise<
   if (sheetsConfig) {
     try {
       await writeOrderRow(sheetsConfig, orderRow(order, customer, razorpay, attemptId))
-    } catch {
-      console.error("[checkout] google sheets write failed — responding 502")
+    } catch (error) {
+      console.error(
+        "[checkout] ledger append failed:",
+        error instanceof Error ? error.message : error,
+        "— responding 502",
+      )
       return fail("The studio couldn't record this order — please try again in a moment.", 502)
     }
   }
