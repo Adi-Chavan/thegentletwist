@@ -1,0 +1,12 @@
+# Cloudflare Pages configuration — this file pins the deployment to Pages
+# (Pages Functions in functions/ + static assets in dist/). Do NOT run
+# `wrangler deploy` — that creates a Workers static-assets deployment where
+# the functions/ directory is ignored (the 405 on /api/checkout came from
+# exactly that). Deploy with: npx wrangler pages deploy
+#
+# If the name is taken by the old workers.dev worker, delete that worker
+# first (or rename the project here) — project names are unique across
+# Workers & Pages.
+name = "thegentletwist"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
