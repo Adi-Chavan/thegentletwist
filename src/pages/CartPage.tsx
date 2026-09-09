@@ -48,11 +48,10 @@ export function CartPage() {
           <p className="eyebrow text-muted-foreground">Your cart</p>
           <h1 className="mt-4 font-display text-display-xl font-semibold">Quiet, for now.</h1>
           <p className="mx-auto mt-4 max-w-[28rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-            Nothing gathered yet. The pieces are made to order — shaped one bloom at a time, so the queue moves
-            slowly and every piece is shaped for you.
+            Nothing gathered yet. Pieces are made to order.
           </p>
           <Button className="mt-8" onClick={() => navigate("/shop")}>
-            Browse the pieces
+            Browse
           </Button>
         </Reveal>
       </div>
@@ -221,7 +220,7 @@ export function CartPage() {
             </span>
           </p>
           <p className="accent-lux mt-5 text-[1rem] leading-relaxed text-muted-foreground">
-            Wrapped in tissue with a hand-written note. Tied with twine, never plastic.
+            Wrapped in tissue with a hand-written note.
           </p>
         </div>
       </aside>

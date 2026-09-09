@@ -26,9 +26,8 @@ export function CraftStory() {
               stem by stem.
             </h2>
             <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
-              Every piece begins as an ordinary bundle of chenille stems — and becomes a flower only through
-              patience. Each petal is bent, wrapped and coaxed into shape by hand; each bloom takes its own hour.
-              No moulds, no machines, no two pieces alike — that is not a limitation of the craft, it is the craft.
+              Every piece begins as chenille stems. Each petal is bent and wrapped into shape by hand. No moulds, no
+              machines.
             </p>
             <Link to="/craft" className={`mt-8 ${buttonVariants({ size: "lg", variant: "secondary" })}`}>
               Read the craft

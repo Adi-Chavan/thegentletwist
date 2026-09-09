@@ -82,8 +82,8 @@ function FooterBrand() {
     <div className="col-span-2 md:col-span-1">
       <p className="font-display text-[1.5rem] font-semibold">The Gentle Twist</p>
       <p className="accent-lux mt-3 max-w-[26rem] text-[1.0625rem] leading-relaxed text-muted-foreground">
-        Handmade floral art from a small studio in Mumbai — bouquets, potted blooms and wearable pieces,
-        each one shaped from chenille stems entirely by hand.
+        Handmade floral art from a small studio in Mumbai. Bouquets, potted blooms and wearable pieces shaped from
+        chenille stems by hand.
       </p>
 
       <address className="mt-6 space-y-2 text-[0.8125rem] not-italic text-muted-foreground">
@@ -250,8 +250,7 @@ function NewsletterBand() {
             Letters from the studio
           </h2>
           <p className="accent-lux mt-3 max-w-[30rem] text-[1.0625rem] leading-relaxed text-muted-foreground">
-            One quiet note a month — new collections, studio photographs and pieces fresh from the bench. No noise,
-            ever.
+            One quiet note a month. New collections and studio photographs. No noise, ever.
           </p>
         </Reveal>
 

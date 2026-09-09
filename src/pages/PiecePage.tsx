@@ -26,7 +26,7 @@ import { BotanicalSectionDecoration } from "@/components/botanical/Botanical"
 
 export function PiecePage() {
   const { path } = useRoute()
-  const { products, getProduct, addToCart, toggleWishlist, wishlist, setCartOpen } = useStore()
+  const { products, getProduct, addToCart, setCartOpen } = useStore()
   const slug = path.replace(/^\/piece\//, "").replace(/\/+$/, "")
   const product = getProduct(slug)
 
@@ -83,7 +83,6 @@ export function PiecePage() {
   const activeImage = active?.src ?? product.images[0]
   const stock = variantStock(product, variant?.id ?? "")
   const price = variantPrice(product, variant?.id ?? "")
-  const wished = wishlist.includes(product.id)
   const outOfStock = stock <= 0
   const lowStock = stock > 0 && stock <= 3
   const related = products
@@ -196,11 +195,11 @@ export function PiecePage() {
             <h1 className="mt-2 font-display text-display-md font-semibold">{product.name}</h1>
             {product.tagline && <p className="mt-2 text-[1rem] text-muted-foreground">{product.tagline}</p>}
 
-            <div className="mt-4 flex items-center gap-2.5 text-[0.8125rem] text-muted-foreground">
+            <div className="mt-4 flex flex-nowrap items-center gap-2.5 whitespace-nowrap text-[0.8125rem] text-muted-foreground">
               <Rating value={product.rating} />
               <span className="font-medium text-foreground">{product.rating.toFixed(1)}</span>
               <span aria-hidden="true">·</span>
-              <span>{product.reviews} notes</span>
+              <span>{product.reviews} reviews</span>
               {product.madeToOrder && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -212,7 +211,10 @@ export function PiecePage() {
             <div className="mt-6 flex items-baseline gap-3">
               <p className="text-[1.35rem] font-semibold tracking-[-0.01em]">{formatINR(price)}</p>
               {product.compareAt && (
-                <p className="text-[1rem] text-muted-foreground line-through">{formatINR(product.compareAt)}</p>
+                <>
+                  <p className="text-[1rem] text-muted-foreground line-through">{formatINR(product.compareAt)}</p>
+                  <span className="text-[0.8125rem] font-medium text-clay">40% OFF</span>
+                </>
               )}
               <span className="text-[0.8125rem] text-muted-foreground">incl. all taxes</span>
             </div>
@@ -289,9 +291,6 @@ export function PiecePage() {
                   </>
                 )}
               </Button>
-              <Button size="lg" variant="outline" aria-pressed={wished} onClick={() => toggleWishlist(product.id)}>
-                {wished ? "Noted" : "Note"}
-              </Button>
             </div>
 
             <p className="mt-4 text-[0.8125rem] text-muted-foreground">
@@ -311,38 +310,17 @@ export function PiecePage() {
             <Separator className="my-6" />
 
             <Accordion className="w-full">
-              {product.details.length > 0 && (
-                <AccordionItem value="details">
-                  <AccordionTrigger className="text-[0.9375rem] font-medium">The piece</AccordionTrigger>
-                  <AccordionContent className="text-[0.875rem] leading-relaxed text-muted-foreground">
-                    <ul className="space-y-2">
-                      {product.details.map((d) => (
-                        <li key={d}>· {d}</li>
-                      ))}
-                    </ul>
-                  </AccordionContent>
-                </AccordionItem>
-              )}
-              {product.materials && (
-                <AccordionItem value="materials">
-                  <AccordionTrigger className="text-[0.9375rem] font-medium">Materials & making</AccordionTrigger>
-                  <AccordionContent className="text-[0.875rem] leading-relaxed text-muted-foreground">
-                    {product.materials}
-                  </AccordionContent>
-                </AccordionItem>
-              )}
-              {product.care.length > 0 && (
-                <AccordionItem value="care">
-                  <AccordionTrigger className="text-[0.9375rem] font-medium">Caring for your piece</AccordionTrigger>
-                  <AccordionContent className="text-[0.875rem] leading-relaxed text-muted-foreground">
-                    <ul className="space-y-2">
-                      {product.care.map((c) => (
-                        <li key={c}>· {c}</li>
-                      ))}
-                    </ul>
-                  </AccordionContent>
-                </AccordionItem>
-              )}
+              <AccordionItem value="material-making">
+                <AccordionTrigger className="text-[0.9375rem] font-medium">Material &amp; Making</AccordionTrigger>
+                <AccordionContent className="text-[0.875rem] leading-relaxed text-muted-foreground">
+                  <ul className="space-y-2">
+                    {product.details.map((d) => (
+                      <li key={d}>· {d}</li>
+                    ))}
+                    {product.materials && <li>· {product.materials}</li>}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
             </Accordion>
           </div>
         </Reveal>
@@ -351,8 +329,8 @@ export function PiecePage() {
       {/* Quiet pairs */}
       <section className="mt-24 border-t border-border/70 pt-20">
         <Reveal>
-          <Eyebrow>Quiet pairs</Eyebrow>
-          <h2 className="mt-3 font-display text-display-md font-semibold">Pieces that sit well together</h2>
+          <Eyebrow>You might also like</Eyebrow>
+          <h2 className="mt-3 font-display text-display-md font-semibold">Related pieces</h2>
         </Reveal>
         <div className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
           {related.map((p) => (

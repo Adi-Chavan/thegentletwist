@@ -38,13 +38,12 @@ export function HomePage() {
               by hand.
             </h1>
             <p className="mt-6 max-w-[30rem] text-[1rem] leading-relaxed text-muted-foreground">
-              The Gentle Twist is a small floral-art studio. Sunflowers, roses, tulips and lilies — every petal
-              shaped from chenille stems by hand, then gathered into bouquets, potted blooms and pieces to gift,
-              display, wear or commission.
+              A small floral-art studio. Every petal shaped from chenille stems by hand, then gathered into bouquets,
+              potted blooms and pieces to gift, display, wear or commission.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to="/shop" className={buttonVariants({ size: "lg" })}>
-                Explore the pieces
+                Explore
               </Link>
               <Link to="/craft" className={buttonVariants({ size: "lg", variant: "secondary" })}>
                 The craft
@@ -84,7 +83,7 @@ export function HomePage() {
           <SectionHeading
             eyebrow="Curated collections"
             title="Gathered into collections"
-            blurb="Five small edits, each built around one way of living with flowers — to give, to grow on a sill, to wear, or to make entirely yours."
+            blurb="Five small edits. Each built around one way of living with flowers."
           />
         </Reveal>
         <div className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
@@ -106,7 +105,7 @@ export function HomePage() {
           <SectionHeading
             eyebrow="The pieces"
             title="Quiet blooms, made to order"
-            blurb="Four pieces the studio is known for — shaped slowly, one bloom at a time, and sent gift-ready."
+            blurb="Four pieces the studio is known for — shaped slowly and sent gift-ready."
           />
         </Reveal>
         <div className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
@@ -116,7 +115,7 @@ export function HomePage() {
         </div>
         <Reveal className="mt-14">
           <Link to="/shop" className={buttonVariants({ size: "lg", variant: "secondary" })}>
-            All pieces
+            Shop all
           </Link>
         </Reveal>
       </section>
@@ -134,16 +133,15 @@ export function HomePage() {
               Something made only for you
             </h2>
             <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
-              Themed bouquets, personal palettes and one-off florals — imagined with you, then shaped stem by stem
-              until it exists exactly once. Commissions open at the start of each season; the queue is deliberately
-              small.
+              Themed bouquets and one-off florals — imagined with you, then shaped stem by stem. Commissions open
+              seasonally; the queue is deliberately small.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
                 href="mailto:studio@thegentletwist.in?subject=Commission%20enquiry"
                 className={buttonVariants({ size: "lg" })}
               >
-                Begin a commission
+                Commission
               </a>
               <Link to="/shop?category=custom" className={buttonVariants({ size: "lg", variant: "outline" })}>
                 See custom work

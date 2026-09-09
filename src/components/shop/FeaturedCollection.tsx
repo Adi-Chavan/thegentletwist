@@ -50,7 +50,12 @@ export function FeaturedCollection({
                   className="flex items-baseline justify-between gap-3 border-b border-border/70 pb-2.5 text-[0.875rem]"
                 >
                   <span className="font-medium">{piece.name}</span>
-                  <span className="shrink-0 text-muted-foreground">{formatINR(piece.price)}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {formatINR(piece.price)}
+                    {piece.compareAt && (
+                      <span className="ml-1.5 text-[0.75rem] line-through">{formatINR(piece.compareAt)}</span>
+                    )}
+                  </span>
                 </Link>
               </li>
             ))}

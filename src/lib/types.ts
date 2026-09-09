@@ -36,7 +36,7 @@ export interface Product extends CatalogueProduct {
   description: string
   details: string[]
   materials: string
-  care: string[]
+
   images: string[]
   featured?: boolean
   createdAt: string
@@ -104,31 +104,31 @@ export const CATEGORIES: Category[] = [
   {
     id: "bouquets",
     name: "Bouquets & Arrangements",
-    blurb: "Hand-tied gatherings of ever-blooming stems",
+    blurb: "Hand-tied gatherings of ever-blooming stems.",
     image: IMAGES.bouquetSunflowerDouble,
   },
   {
     id: "stems",
     name: "Individual Blooms",
-    blurb: "Single stems, shaped petal by petal",
+    blurb: "Single stems, shaped petal by petal.",
     image: IMAGES.tulips,
   },
   {
     id: "pots",
     name: "Flower Pots & Desk Decor",
-    blurb: "Little gardens for desks, sills and shelves",
+    blurb: "Little gardens for desks, sills and shelves.",
     image: IMAGES.potOne,
   },
   {
     id: "hair",
     name: "Hair Accessories",
-    blurb: "Blooms made to be worn",
+    blurb: "Blooms made to be worn.",
     image: IMAGES.hairBun,
   },
   {
     id: "custom",
     name: "Custom Creations",
-    blurb: "Themed bouquets, made only for you",
+    blurb: "Themed bouquets, made only for you.",
     image: IMAGES.bouquetSpiderman,
   },
 ]
@@ -138,28 +138,28 @@ export const COLLECTIONS: Collection[] = [
     id: "bouquet-collection",
     name: "The Bouquet Collection",
     eyebrow: "Collection 01",
-    blurb: "Hand-tied bouquets gathered to be given — sunflowers, roses and lilies that never fade.",
+    blurb: "Hand-tied bouquets that never fade — sunflowers, roses and lilies.",
     image: IMAGES.bouquetSunflowerSingle,
   },
   {
     id: "bloom-collection",
     name: "The Bloom Collection",
     eyebrow: "Collection 02",
-    blurb: "Individual stems in a painter's palette — tulips, hibiscus and lilies, each shaped by hand.",
+    blurb: "Individual stems in a painter's palette — tulips, hibiscus and lilies.",
     image: IMAGES.lilies,
   },
   {
     id: "potted",
     name: "Potted Blooms",
     eyebrow: "Collection 03",
-    blurb: "Quiet little gardens in pots — a permanent windowsill spring for desks and doorways.",
+    blurb: "Quiet gardens in pots for desks and doorways.",
     image: IMAGES.potTwo,
   },
   {
     id: "wearable",
     name: "Wearable Blooms",
     eyebrow: "Collection 04",
-    blurb: "Floral art for your hair — buns and pins crowned with hand-shaped petals.",
+    blurb: "Floral art for your hair — buns and pins with hand-shaped petals.",
     image: IMAGES.hairBunAlt,
   },
   {
@@ -220,7 +220,8 @@ export interface ProductMedia {
  * claims (or joins) a slot and tags it with the variant id — first variant
  * wins when several share one photo. The result is a single mapping that
  * binds gallery and swatches in both directions: selecting a tagged slot
- * selects that variant, selecting a variant focuses its slot, and untagged
+ * selects that variant, selecting a variant drives the gallery — both stay
+ * in sync through the tagged slots, never through effects, and untagged
  * detail shots never clobber the current selection.
  */
 export function productMedia(product: Product): ProductMedia[] {

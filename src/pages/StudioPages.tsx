@@ -18,13 +18,11 @@ export function CraftPage() {
           to stay true.
         </h1>
         <p className="mx-auto mt-6 max-w-[34rem] text-[1rem] leading-relaxed text-muted-foreground">
-          Every piece begins as an ordinary bundle of chenille stems — pipe cleaners — chosen by hand for colour
-          and texture. From there it is only hands: each petal bent and wrapped into shape, each stem wound and
-          finished, each bloom gathered with the patience the craft asks for. No moulds, no machines, no two
-          pieces alike.
+          Every piece begins as chenille stems chosen by hand for colour and texture. Each petal is bent and wrapped
+          into shape — no moulds, no machines.
         </p>
         <Link to="/shop" className={`mt-8 ${buttonVariants({ size: "lg" })}`}>
-          Explore the pieces
+          Explore
         </Link>
       </Reveal>
 
@@ -74,7 +72,7 @@ export function NotFoundPage() {
           Nothing here — the queue is small and the links move quietly. Browse the pieces instead.
         </p>
         <Link to="/shop" className={`mt-8 ${buttonVariants({ size: "lg" })}`}>
-          Explore the pieces
+          Explore
         </Link>
       </Reveal>
     </div>

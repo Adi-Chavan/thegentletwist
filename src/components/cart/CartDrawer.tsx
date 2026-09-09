@@ -34,7 +34,7 @@ export function CartDrawer() {
             Your cart{cartCount > 0 ? ` · ${cartCount}` : ""}
           </SheetTitle>
           <SheetDescription className="text-[0.8125rem]">
-            Made to order — shaped one bloom at a time.
+            Made to order.
           </SheetDescription>
         </SheetHeader>
 
@@ -46,7 +46,7 @@ export function CartDrawer() {
             <div>
               <p className="font-display text-[1.25rem] font-semibold">Quiet, for now.</p>
               <p className="mt-1.5 text-[0.875rem] leading-relaxed text-muted-foreground">
-                Nothing gathered yet — every piece is shaped for you, one bloom at a time.
+                Nothing gathered yet.
               </p>
             </div>
             <Button onClick={() => goTo("/shop")}>Browse the pieces</Button>

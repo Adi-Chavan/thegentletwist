@@ -36,21 +36,22 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
             {product.tagline && (
               <p className="mt-1 line-clamp-1 text-[0.8125rem] text-muted-foreground">{product.tagline}</p>
             )}
-            <div className="mt-2 flex items-center gap-2 text-[0.75rem] text-muted-foreground">
+            <div className="mt-2 flex flex-nowrap items-center gap-2 whitespace-nowrap text-[0.75rem] text-muted-foreground">
               <Rating value={product.rating} size={11} />
               <span>{product.rating.toFixed(1)}</span>
               <span aria-hidden="true">·</span>
-              <span>{product.reviews} notes</span>
+              <span>{product.reviews} reviews</span>
             </div>
           </div>
-          <p className="shrink-0 text-[0.9375rem] font-medium">
-            {formatINR(product.price)}
+          <div className="shrink-0 text-right">
+            <p className="text-[0.9375rem] font-medium">{formatINR(product.price)}</p>
             {product.compareAt && (
-              <span className="ml-2 text-[0.8125rem] text-muted-foreground line-through">
-                {formatINR(product.compareAt)}
-              </span>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                <span className="line-through">{formatINR(product.compareAt)}</span>
+                <span className="ml-1.5 font-medium text-clay">40% OFF</span>
+              </p>
             )}
-          </p>
+          </div>
         </div>
       </Link>
     </Reveal>

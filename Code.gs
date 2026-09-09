@@ -55,6 +55,11 @@ const ORDER_STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled']
 /* Column indexes (1-based): A..S per HEADERS above. */
 const COL = {
   ORDER_ID: 1,
+  CUSTOMER: 3,
+  PHONE: 4,
+  EMAIL: 5,
+  DELIVERY_ADDRESS: 6,
+  PROMO: 12,
   TOTAL: 13,
   RZP_ORDER_ID: 14,
   RZP_PAYMENT_ID: 15,
@@ -164,6 +169,27 @@ function fields(body) {
 
 /* ---- Actions ---- */
 
+/** Spreadsheet formula-injection guard — Apps Script parses strings that
+    begin with = + - @ as spreadsheet formulas. The customer-controlled and
+    browser-controlled text cells are force-stored as literal text with a
+    leading apostrophe; Sheets strips the marker and displays the value
+    verbatim, so normal values pass through unchanged. Server-derived
+    numeric cells (quantity, amounts) and the server-generated order id are
+    not touched. */
+var LITERAL_TEXT_COLUMNS = [
+  COL.CUSTOMER,
+  COL.PHONE,
+  COL.EMAIL,
+  COL.DELIVERY_ADDRESS,
+  COL.PROMO,
+  COL.ATTEMPT_ID
+]
+
+function asLiteralText(value) {
+  var text = String(value === undefined || value === null ? '' : value)
+  return /^[=+-@]/.test(text) ? "'" + text : text
+}
+
 /** Appends one 19-column order row — creating the header row and the two
     status dropdowns on first use. Validates the row's shape server-side
     (exactly HEADERS.length cells, with an order id and an attempt id)
@@ -179,9 +205,14 @@ function appendAction(body) {
   if (String(row[COL.ATTEMPT_ID - 1] || '').trim() === '') {
     throw new Error('append requires an attempt id')
   }
+  /* Force the controlled text cells to literal text before the write. */
+  var stored = row.slice()
+  LITERAL_TEXT_COLUMNS.forEach(function (column) {
+    stored[column - 1] = asLiteralText(stored[column - 1])
+  })
   var sheet = getSheet()
   ensureInit(sheet)
-  sheet.appendRow(row)
+  sheet.appendRow(stored)
   return null
 }
 

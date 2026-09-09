@@ -202,7 +202,7 @@ function MobileNav() {
             className="flex h-12 items-center gap-2.5 rounded-lg px-3 text-[0.95rem] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
           >
             <Mail className="size-4" aria-hidden="true" />
-            Begin a commission
+            Commission
           </a>
           <p className="accent-lux px-3 pb-1 pt-3 text-[1.05rem] leading-relaxed text-muted-foreground">
             Shaped by hand · One stem at a time

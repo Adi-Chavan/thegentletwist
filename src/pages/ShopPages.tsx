@@ -62,8 +62,7 @@ export function ShopPage() {
         <Eyebrow>The pieces</Eyebrow>
         <h1 className="mt-3 font-display text-display-xl font-semibold">Shop all pieces</h1>
         <p className="mt-4 max-w-[34rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Every piece is shaped by hand, made to order. Filter by category or collection, sort as you like — the
-          queue moves slowly and every bloom is shaped for you.
+          Every piece is shaped by hand and made to order.
         </p>
       </Reveal>
 
@@ -155,8 +154,7 @@ export function CollectionsPage() {
         <Eyebrow>The edits</Eyebrow>
         <h1 className="mt-3 font-display text-display-xl font-semibold">Collections</h1>
         <p className="mt-4 max-w-[34rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Five curated groups, each built around one way of living with handmade flowers — gathered, potted, worn,
-          or made only for you.
+          Five curated groups. Each built around one way of living with handmade flowers.
         </p>
       </Reveal>
 
@@ -193,15 +191,12 @@ export function AboutPage() {
           at a time.
         </h1>
         <p className="mx-auto mt-6 max-w-[36rem] text-[1rem] leading-relaxed text-muted-foreground">
-          The Gentle Twist is a small floral-art studio in Erode, Mumbai. Every piece begins as ordinary
-          chenille stems — pipe cleaners — chosen by hand for colour and shaped, petal by petal, into flowers that
-          stay. Bouquets are gathered one stem at a time, arrangements are proportioned by eye, and nothing is made
-          by machine or mould.
+          A small floral-art studio in Erode, Mumbai. Every piece begins as chenille stems, shaped petal by petal
+          into flowers that stay. Nothing is made by machine or mould.
         </p>
         <p className="mx-auto mt-4 max-w-[36rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Pieces are made to order rather than stocked — the queue moves slowly, palettes are mixed per order, and
-          no two blooms are ever alike. Free standard shipping above {formatINR(FREE_SHIPPING_THRESHOLD)}; express
-          dispatch in 2–3 days when the queue allows.
+          Made to order — the queue moves slowly and no two blooms are alike. Free standard shipping above{" "}
+          {formatINR(FREE_SHIPPING_THRESHOLD)}.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link to="/shop" className={buttonVariants({ size: "lg" })}>

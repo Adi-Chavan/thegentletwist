@@ -508,11 +508,10 @@ export function CheckoutPage() {
           <p className="eyebrow text-muted-foreground">Checkout</p>
           <h1 className="mt-4 font-display text-display-xl font-semibold">Nothing to check out.</h1>
           <p className="mx-auto mt-4 max-w-[28rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-            Your cart is quiet. The pieces are made to order — shaped one bloom at a time — so gather one first and
-            the studio will take it from there.
+            Your cart is quiet. Gather a piece first.
           </p>
           <Button className="mt-8" onClick={() => navigate("/shop")}>
-            Browse the pieces
+            Browse
           </Button>
         </Reveal>
       </div>
@@ -693,8 +692,7 @@ export function CheckoutPage() {
 
           <div className="mt-4 hidden items-center justify-between gap-6 lg:flex">
             <p className="text-[0.8125rem] leading-relaxed text-muted-foreground sm:max-w-[22rem]">
-              Orders are made to order — shaped one bloom at a time. You may cancel within 48 hours; after that the
-              first petals are already shaped.
+              Made to order. Cancel within 48 hours; after that petals are already shaped.
             </p>
             <Button size="lg" type="submit" className="shrink-0" disabled={pending}>
               {pending ? "Placing order…" : `Place order · ${formatINR(total)}`}
@@ -703,8 +701,7 @@ export function CheckoutPage() {
         </form>
 
         <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted-foreground lg:hidden">
-          Orders are made to order — shaped one bloom at a time. You may cancel within 48 hours; after that the first
-          petals are already shaped.
+          Made to order. Cancel within 48 hours; after that petals are already shaped.
         </p>
       </div>
 
@@ -779,7 +776,7 @@ export function CheckoutPage() {
             Calculated from the studio catalogue — it cannot be edited here.
           </p>
           <p className="accent-lux mt-5 text-[1rem] leading-relaxed text-muted-foreground">
-            Wrapped in tissue with a hand-written note. Tied with twine, never plastic.
+            Wrapped in tissue with a hand-written note.
           </p>
         </div>
       </aside>
