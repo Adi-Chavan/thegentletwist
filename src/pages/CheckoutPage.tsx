@@ -147,8 +147,6 @@ function Field({
 
 function ConfirmationView({ data }: { data: ConfirmationData }) {
   const paid = data.outcome?.kind === "paid"
-  const reason =
-    data.outcome?.kind === "failed" && data.outcome.reason ? ` — ${data.outcome.reason}` : ""
   return (
     <div className="relative isolate container-lux flex min-h-[60svh] flex-col items-center justify-center py-10 text-center sm:py-12">
       <BotanicalSectionDecoration scene="quiet" />
@@ -166,25 +164,26 @@ function ConfirmationView({ data }: { data: ConfirmationData }) {
           {data.outcome?.kind === "paid" ? (
             <>
               <p className="mt-2 text-[0.9375rem] leading-relaxed">
-                We've received your payment of {formatINR(data.payment ? data.payment.amount / 100 : data.total)} —
-                reference <span className="tabular-nums">{data.outcome.reference}</span>.
+                Payment received · {formatINR(data.payment ? data.payment.amount / 100 : data.total)}
               </p>
-              <p className="mt-2 text-[0.8125rem] leading-relaxed text-muted-foreground">
-                The studio's records confirm it automatically — a note is on its way to {data.customerEmail}.
+              <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                Reference: <span className="tabular-nums">{data.outcome.reference}</span>
               </p>
             </>
-          ) : data.outcome ? (
-            <p className="mt-2 text-[0.9375rem] leading-relaxed">
-              No payment was taken{reason} — we'll write to {data.customerEmail} to complete it.
-            </p>
-          ) : data.payment ? (
-            <p className="mt-2 text-[0.9375rem] leading-relaxed">
-              Payment of {formatINR(data.payment.amount / 100)} is prepared — if the window closed, no money was taken.
-            </p>
+          ) : data.outcome?.kind === "failed" ? (
+            <>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed">Payment failed</p>
+              <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                No payment was charged. Please try again or contact us to complete your order.
+              </p>
+            </>
           ) : (
-            <p className="mt-2 text-[0.9375rem] leading-relaxed">
-              Nothing is due yet — you pay once the studio confirms your piece.
-            </p>
+            <>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed">Payment pending</p>
+              <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                We'll contact you to complete payment.
+              </p>
+            </>
           )}
 
           <Separator className="my-5" />
