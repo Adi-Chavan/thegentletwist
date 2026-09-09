@@ -11,8 +11,6 @@ import type {
 } from "@/lib/checkout"
 import { formatINR } from "@/lib/format"
 import { loadRazorpayCheckout } from "@/lib/razorpay"
-import { EXPRESS_SHIPPING, FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING } from "@/lib/types"
-import type { DeliveryOption } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ProductImage } from "@/components/shop/ProductImage"
 import { Reveal } from "@/components/Reveal"
@@ -160,8 +158,7 @@ function ConfirmationView({ data }: { data: ConfirmationData }) {
           Thank you, {data.customerName.split(" ")[0]}.
         </h1>
         <p className="mx-auto mt-4 max-w-[30rem] text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Your order is with the studio and enters the queue today. Shaping begins within two working days — you'll
-          hear from us at {data.customerEmail} as it moves.
+          Your order enters the studio queue today — we'll write to {data.customerEmail} as it moves.
         </p>
 
         <div className="card-lux mt-8 p-6 text-left">
@@ -173,19 +170,16 @@ function ConfirmationView({ data }: { data: ConfirmationData }) {
                 reference <span className="tabular-nums">{data.outcome.reference}</span>.
               </p>
               <p className="mt-2 text-[0.8125rem] leading-relaxed text-muted-foreground">
-                It is being verified against the studio's records right now — the order book updates automatically,
-                and a confirmation note is on its way to {data.customerEmail}. Nothing more is needed from you.
+                The studio's records confirm it automatically — a note is on its way to {data.customerEmail}.
               </p>
             </>
           ) : data.outcome ? (
             <p className="mt-2 text-[0.9375rem] leading-relaxed">
-              No payment was taken{reason}. Your order stays in the studio queue — we'll write to {data.customerEmail}{' '}
-              to complete it.
+              No payment was taken{reason} — we'll write to {data.customerEmail} to complete it.
             </p>
           ) : data.payment ? (
             <p className="mt-2 text-[0.9375rem] leading-relaxed">
-              Your payment of {formatINR(data.payment.amount / 100)} is being prepared — if the payment window closed
-              before you finished, no money was taken and we'll be in touch.
+              Payment of {formatINR(data.payment.amount / 100)} is prepared — if the window closed, no money was taken.
             </p>
           ) : (
             <p className="mt-2 text-[0.9375rem] leading-relaxed">
@@ -254,7 +248,6 @@ function ConfirmationView({ data }: { data: ConfirmationData }) {
 
 export function CheckoutPage() {
   const { cart, cartSubtotal, promo, clearCart } = useStore()
-  const [delivery, setDelivery] = React.useState<DeliveryOption>("standard")
   const [payment, setPayment] = React.useState<"upi" | "card">("upi")
   const [form, setForm] = React.useState<CheckoutFormValues>(EMPTY_CHECKOUT_FORM)
   const [touched, setTouched] = React.useState<Partial<Record<CheckoutFieldKey, boolean>>>({})
@@ -275,7 +268,8 @@ export function CheckoutPage() {
     }
   })
 
-  const shipping = shippingFor(cartSubtotal, delivery)
+  /* Delivery options were removed — every order ships standard: ₹99, free above the catalogue threshold. */
+  const shipping = shippingFor(cartSubtotal, "standard")
   const discount = discountFor(cartSubtotal, promo)
   const total = Math.max(0, cartSubtotal + shipping - discount)
 
@@ -383,7 +377,7 @@ export function CheckoutPage() {
             qty: line.qty,
           })),
           customer: { ...form },
-          delivery,
+          delivery: "standard",
           payment,
           promo,
           attemptId: attempt.current.id,
@@ -411,7 +405,7 @@ export function CheckoutPage() {
             ]
           })
           const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0)
-          const shippingCost = shippingFor(subtotal, delivery)
+          const shippingCost = shippingFor(subtotal, "standard")
           const discountValue = discountFor(subtotal, promo)
           saveConfirmation({
             orderId: payload.orderId,
@@ -521,16 +515,16 @@ export function CheckoutPage() {
   const invalidCount = CHECKOUT_FIELDS.filter((key) => errors[key]).length
 
   return (
-    <div className="relative isolate container-lux grid gap-14 pb-36 pt-10 sm:pt-12 lg:grid-cols-[1.5fr_1fr] lg:gap-20 lg:py-12">
-      <BotanicalSectionDecoration scene="piece" clip={false} />
+    <div className="relative isolate z-10 container-lux grid gap-14 pb-36 pt-10 sm:pt-12 lg:grid-cols-[1.5fr_1fr] lg:gap-20 lg:py-12">
+      <BotanicalSectionDecoration scene="cart" clip={false} />
       <div>
         <Link to="/cart" className="text-[0.8125rem] text-muted-foreground underline-offset-4 hover:underline">
           ← Back to cart
         </Link>
         <h1 className="mt-4 font-display text-display-md font-semibold">Checkout</h1>
 
-        <form id="checkout-form" noValidate onSubmit={submit} className="mt-8 grid gap-5">
-          <div className="grid gap-5">
+        <form id="checkout-form" noValidate onSubmit={submit} className="mt-6 grid gap-3.5">
+          <div className="grid gap-3.5">
             <Label className="eyebrow text-muted-foreground">Contact</Label>
             <Field
               id="name"
@@ -542,7 +536,7 @@ export function CheckoutPage() {
               onBlur={blur("name")}
               error={errorFor("name")}
             />
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <Field
                 id="email"
                 label="Email"
@@ -569,9 +563,9 @@ export function CheckoutPage() {
             </div>
           </div>
 
-          <Separator className="my-4" />
+          <Separator className="my-2.5" />
 
-          <div className="grid gap-5">
+          <div className="grid gap-3.5">
             <Label className="eyebrow text-muted-foreground">Delivery address</Label>
             <Field
               id="address"
@@ -583,7 +577,7 @@ export function CheckoutPage() {
               onBlur={blur("address")}
               error={errorFor("address")}
             />
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <Field
                 id="city"
                 label="City"
@@ -619,37 +613,7 @@ export function CheckoutPage() {
             />
           </div>
 
-          <Separator className="my-4" />
-
-          <div>
-            <Label className="eyebrow text-muted-foreground">Delivery</Label>
-            <RadioGroup
-              value={delivery}
-              onValueChange={(v) => setDelivery(v as DeliveryOption)}
-              className="mt-3 grid gap-3 sm:grid-cols-2"
-            >
-              <Label htmlFor="delivery-standard" className="flex cursor-pointer items-start gap-3 border border-border p-4">
-                <RadioGroupItem id="delivery-standard" value="standard" />
-                <span>
-                  <span className="block text-[0.875rem] font-medium">Standard · 5–7 days</span>
-                  <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
-                    {cartSubtotal >= FREE_SHIPPING_THRESHOLD ? "Free" : formatINR(STANDARD_SHIPPING)}
-                  </span>
-                </span>
-              </Label>
-              <Label htmlFor="delivery-express" className="flex cursor-pointer items-start gap-3 border border-border p-4">
-                <RadioGroupItem id="delivery-express" value="express" />
-                <span>
-                  <span className="block text-[0.875rem] font-medium">Express · 2–3 days</span>
-                  <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
-                    {formatINR(EXPRESS_SHIPPING)}
-                  </span>
-                </span>
-              </Label>
-            </RadioGroup>
-          </div>
-
-          <Separator className="my-4" />
+          <Separator className="my-2.5" />
 
           <div>
             <Label className="eyebrow text-muted-foreground">Payment</Label>
@@ -674,7 +638,7 @@ export function CheckoutPage() {
               </Label>
             </RadioGroup>
             <p className="mt-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
-              Nothing is charged now — you pay once the studio confirms your piece.
+              Nothing is charged now.
             </p>
           </div>
 
@@ -690,18 +654,15 @@ export function CheckoutPage() {
             </p>
           )}
 
-          <div className="mt-4 hidden items-center justify-between gap-6 lg:flex">
-            <p className="text-[0.8125rem] leading-relaxed text-muted-foreground sm:max-w-[22rem]">
-              Made to order. Cancel within 48 hours; after that petals are already shaped.
-            </p>
-            <Button size="lg" type="submit" className="shrink-0" disabled={pending}>
+          <div className="mt-4 hidden items-center justify-end lg:flex">
+            <Button size="lg" type="submit" disabled={pending}>
               {pending ? "Placing order…" : `Place order · ${formatINR(total)}`}
             </Button>
           </div>
         </form>
 
         <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted-foreground lg:hidden">
-          Made to order. Cancel within 48 hours; after that petals are already shaped.
+          Cancel within 48 hours.
         </p>
       </div>
 
@@ -772,18 +733,12 @@ export function CheckoutPage() {
               {formatINR(total)}
             </span>
           </p>
-          <p className="mt-1.5 text-[0.75rem] leading-snug text-muted-foreground">
-            Calculated from the studio catalogue — it cannot be edited here.
-          </p>
-          <p className="accent-lux mt-5 text-[1rem] leading-relaxed text-muted-foreground">
-            Wrapped in tissue with a hand-written note.
-          </p>
         </div>
       </aside>
 
       {/* Mobile sticky bar — the payable amount and the CTA stay in view
           while the form fills; the button submits the form by id. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/95 backdrop-blur-md lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 backdrop-blur-md lg:hidden">
         <div className="container-lux flex items-center justify-between gap-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div>
             <p className="eyebrow text-muted-foreground">Total payable</p>

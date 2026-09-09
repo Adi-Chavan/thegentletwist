@@ -199,7 +199,7 @@ export const CATALOGUE: CatalogueProduct[] = [
  * the authoritative ones from the very same numbers.
  */
 
-export const FREE_SHIPPING_THRESHOLD = 2500
+export const FREE_SHIPPING_THRESHOLD = 700
 
 export const STANDARD_SHIPPING = 99
 

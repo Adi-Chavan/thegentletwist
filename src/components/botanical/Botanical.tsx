@@ -390,6 +390,7 @@ export type BotanicalScene =
   | "about"
   | "craft"
   | "piece"
+  | "cart"
   | "quiet"
 
 interface BotanicalSceneLayer extends BotanicalLayerProps {
@@ -772,6 +773,19 @@ const SCENES: Record<BotanicalScene, BotanicalSceneLayer[]> = {
       depth: 0.05,
       opacity: 0.16,
       mobile: { size: "sm", opacity: 0.14 },
+    },
+  ],
+  cart: [
+    {
+      id: "cart-nw",
+      asset: "floral",
+      anchor: "center",
+      size: "lg",
+      inset: "snug",
+      rotate: 8,
+      depth: 0.05,
+      opacity: 0.18,
+      mobile: { anchor: "top-right", rotate:-60, depth: 1, size: "md", opacity: 0.20,},
     },
   ],
   quiet: [

@@ -2,7 +2,7 @@ import * as React from "react"
 import { Link, navigate } from "@/lib/router"
 import { useStore, resolveLine, shippingFor, discountFor } from "@/lib/store"
 import { formatINR } from "@/lib/format"
-import { PROMO_CODES } from "@/lib/types"
+import { FREE_SHIPPING_THRESHOLD, PROMO_CODES } from "@/lib/types"
 import { ProductImage } from "@/components/shop/ProductImage"
 import { Reveal } from "@/components/Reveal"
 import { Button } from "@/components/ui/button"
@@ -60,7 +60,7 @@ export function CartPage() {
 
   return (
     <div className="relative isolate container-lux grid gap-14 py-10 sm:py-12 lg:grid-cols-[1.5fr_1fr] lg:gap-20">
-      <BotanicalSectionDecoration scene="piece" clip={false} />
+      <BotanicalSectionDecoration scene="cart" clip={false} />
       <div>
         <div className="flex items-baseline justify-between">
           <h1 className="font-display text-display-md font-semibold">Your cart</h1>
@@ -204,6 +204,18 @@ export function CartPage() {
             <li className="flex justify-between">
               <span className="text-muted-foreground">Shipping (standard)</span>
               <span className="tabular-nums">{shipping === 0 ? "Free" : formatINR(shipping)}</span>
+            </li>
+            <li className="text-[0.75rem] leading-relaxed text-muted-foreground">
+              {cartSubtotal >= FREE_SHIPPING_THRESHOLD ? (
+                <span className="font-medium text-clay">Free standard shipping unlocked.</span>
+              ) : (
+                <>
+                  <span className="font-medium text-clay">
+                    {formatINR(FREE_SHIPPING_THRESHOLD - cartSubtotal)}
+                  </span>{" "}
+                  away from free standard shipping.
+                </>
+              )}
             </li>
             {discount > 0 && (
               <li className="flex justify-between">

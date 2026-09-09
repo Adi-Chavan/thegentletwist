@@ -138,7 +138,7 @@ export function CartDrawer() {
                   ? "Free standard shipping unlocked."
                   : `${formatINR(FREE_SHIPPING_THRESHOLD - cartSubtotal)} away from free standard shipping.`}
               </p>
-              <Button size="lg" className="mt-4 w-full" onClick={() => goTo("/checkout")}>
+              <Button size="lg" className="mt-4 w-full" onClick={() => goTo("/cart")}>
                 Checkout
               </Button>
               <button

@@ -362,7 +362,7 @@ var CATALOGUE = [
     variants: [{ id: "made-to-your-theme", name: "Made to your theme", hex: "#57534a" }]
   }
 ];
-var FREE_SHIPPING_THRESHOLD = 2500;
+var FREE_SHIPPING_THRESHOLD = 700;
 var STANDARD_SHIPPING = 99;
 var EXPRESS_SHIPPING = 199;
 var PROMO_CODES = {

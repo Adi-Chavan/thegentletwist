@@ -26,7 +26,7 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
             image={product.images[0]}
             alt={product.name}
             eager={eager}
-            className="aspect-[4/5]"
+            className="aspect-4/5"
             imgClassName="group-hover:scale-[1.045]"
           />
         </div>
